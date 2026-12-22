@@ -79,6 +79,7 @@ import com.metrolist.shared.generated.resources.clear_search
 import com.metrolist.shared.generated.resources.search_songs
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -134,6 +135,12 @@ fun InlineSearchRow(
                         FilledTonalIconButton(
                             onClick = onSearchToggle,
                             modifier = Modifier.focusRequester(searchButtonFocus).tvFocusHighlight(CircleShape),
+                            colors =
+                                if (LocalUseDesktopUi.current) {
+                                    IconButtonDefaults.filledTonalIconButtonColors()
+                                } else {
+                                    IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                                },
                             shapes = IconButtonDefaults.shapes(),
                         ) {
                             Icon(MetrolistIcons.Default.Search, placeholder)

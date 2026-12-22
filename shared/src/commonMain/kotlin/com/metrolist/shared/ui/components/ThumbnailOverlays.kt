@@ -59,13 +59,14 @@ import com.metrolist.shared.generated.resources.queue_current_paused
 import com.metrolist.shared.generated.resources.queue_current_playing
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import com.metrolist.shared.ui.utils.settled
 import com.metrolist.shared.ui.utils.toPolygonShape
-import kotlinx.coroutines.flow.collectLatest
-import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.flow.collectLatest
+import org.jetbrains.compose.resources.stringResource
 
 internal const val OVERLAY_SCRIM_ALPHA = 0.6f
 
@@ -83,6 +84,7 @@ fun animatedCurrentSongArtworkShape(
     isCurrent: Boolean,
     inactiveShape: Shape,
 ): Shape {
+    if (!LocalUseDesktopUi.current) return inactiveShape
     val initialCurrent = remember { isCurrent }
     var hasBeenCurrent by remember { mutableStateOf(initialCurrent) }
     if (isCurrent) hasBeenCurrent = true

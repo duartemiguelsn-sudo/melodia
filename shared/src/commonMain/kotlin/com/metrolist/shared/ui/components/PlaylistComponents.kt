@@ -90,7 +90,7 @@ fun PlaylistHeader(
     ) {
         PlaylistTitleAndDescription(
             playlist,
-            MaterialTheme.typography.headlineMediumEmphasized,
+            MaterialTheme.typography.headlineSmall,
             onEdit,
             songCountLabel,
             onAuthorClick,
@@ -186,8 +186,8 @@ private fun PlaylistTitleAndDescription(
                 }
                 Text(
                     text = author,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

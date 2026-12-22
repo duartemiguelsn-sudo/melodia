@@ -95,8 +95,8 @@ private fun WrappedHomeCardContent(
 ) {
     val c = MaterialTheme.colorScheme
     val dark = c.surface.luminance() < 0.5f
-    val container = if (dark) c.primaryContainer else c.primaryFixed
-    val content = if (dark) c.onPrimaryContainer else c.onPrimaryFixed
+    val container = if (dark) c.surfaceContainerHighest else c.primaryFixed
+    val content = if (dark) c.onSurface else c.onPrimaryFixed
     val badge = if (dark) c.tertiary else c.tertiaryFixedDim
     val onBadge = if (dark) c.onTertiary else c.onTertiaryFixed
     val playback = LocalPlaybackController.current
@@ -107,32 +107,32 @@ private fun WrappedHomeCardContent(
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(8.dp),
         color = container,
         contentColor = content,
     ) {
         Row(
-            Modifier.padding(16.dp),
+            Modifier.padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(64.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
                         .matchParentSize()
                         .graphicsLayer { rotationZ = turn.value }
                         .background(badge, MaterialShapes.SoftBurst.toPolygonShape()),
                 )
-                Text(year.takeLast(2), color = onBadge, style = wrappedLabelStyle())
+                Text(year.takeLast(2), color = onBadge, style = MaterialTheme.typography.titleSmall)
             }
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(Res.string.wrapped_home_title, year),
-                    style = wrappedTitleStyle(),
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text(stringResource(Res.string.wrapped_home_body), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(Res.string.wrapped_home_body), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
             }
             Icon(MetrolistIcons.AutoMirrored.Filled.ArrowForward, null)
         }

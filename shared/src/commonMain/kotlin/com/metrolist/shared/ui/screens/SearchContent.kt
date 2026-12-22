@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -152,6 +153,7 @@ import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.acceptsInput
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.navigation.navigationPopupSource
@@ -264,6 +266,7 @@ fun SearchContent(
     onMixClick: (YTItem) -> Unit = {},
     itemContainer: @Composable (YTItem, @Composable () -> Unit) -> Unit = { _, content -> content() },
     onAlbumPlay: ((AlbumItem) -> Unit)? = null,
+    idleContent: (LazyListScope.() -> Unit)? = null,
 ) {
     val query = uiState.query
     val isQuerySubmitted = uiState.isQuerySubmitted
@@ -311,6 +314,7 @@ fun SearchContent(
                             onClearHistory = onClearHistory,
                             onRemoveRecentItem = onRemoveRecentItem,
                             onClearRecentItems = onClearRecentItems,
+                            idleContent = idleContent,
                             text = text,
                             bottomContentPadding = contentPadding.calculateBottomPadding(),
                             isWide = isWide,
@@ -379,6 +383,7 @@ private fun SearchEmptyState(
     onClearHistory: () -> Unit,
     onRemoveRecentItem: (YTItem) -> Unit,
     onClearRecentItems: () -> Unit,
+    idleContent: (LazyListScope.() -> Unit)?,
     text: SearchContentText,
     bottomContentPadding: Dp = 0.dp,
     isWide: Boolean = false,
@@ -563,7 +568,7 @@ private fun SearchEmptyState(
                     }
                 }
             }
-        } else if (recentSearchItems.isEmpty()) {
+        } else if (recentSearchItems.isEmpty() && idleContent == null) {
             item {
                 Box(
                     modifier = Modifier.fillParentMaxSize(),
@@ -579,6 +584,7 @@ private fun SearchEmptyState(
                 }
             }
         }
+        idleContent?.invoke(this)
     }
 }
 
@@ -596,8 +602,8 @@ private fun RecentSectionTitle(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineMediumEmphasized,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f),
         )
         if (progressLabel != null) {
@@ -751,8 +757,8 @@ private fun SearchSuggestionsList(
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Text(
                         text = text.suggestions,
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier =
                             Modifier
                                 .widthIn(
@@ -782,8 +788,8 @@ private fun SearchSuggestionsList(
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Text(
                         text = text.recommended,
-                        style = MaterialTheme.typography.headlineMediumEmphasized,
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier =
                             Modifier
                                 .widthIn(
@@ -2192,8 +2198,8 @@ private fun SectionHeader(
     ) {
         Text(
             text = title,
-            style = titleStyle,
-            color = MaterialTheme.colorScheme.primary,
+            style = if (LocalUseDesktopUi.current) titleStyle else MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
     }

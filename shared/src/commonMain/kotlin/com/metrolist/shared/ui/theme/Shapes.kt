@@ -22,11 +22,11 @@ val MetrolistShapes =
     )
 
 private val LegacySmallThumbnailShape = RoundedCornerShape(4.dp)
-private val EnhancedSmallThumbnailShape = RoundedCornerShape(8.dp)
+private val EnhancedSmallThumbnailShape = RoundedCornerShape(4.dp)
 private val LegacyThumbnailShape = RoundedCornerShape(6.dp)
-private val EnhancedThumbnailShape = RoundedCornerShape(12.dp)
+private val EnhancedThumbnailShape = RoundedCornerShape(4.dp)
 private val LegacyAlbumArtShape = RoundedCornerShape(16.dp)
-private val EnhancedAlbumArtShape = RoundedCornerShape(32.dp)
+private val EnhancedAlbumArtShape = RoundedCornerShape(8.dp)
 private val LegacyGridCellShape = RoundedCornerShape(ThumbnailCornerRadius)
 
 object ComponentShapes {

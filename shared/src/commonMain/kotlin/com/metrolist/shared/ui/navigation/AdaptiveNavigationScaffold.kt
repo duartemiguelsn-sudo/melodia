@@ -315,6 +315,7 @@ fun <T> AdaptiveNavigationScaffold(
     isEditing: Boolean = false,
     onReorderFinished: ((List<T>) -> Unit)? = null,
     onToggleVisibility: ((T) -> Unit)? = null,
+    customBottomBar: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val visibleItems = if (isEditing) items else items.filter { it.visible }
@@ -362,9 +363,10 @@ fun <T> AdaptiveNavigationScaffold(
                 navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded ||
                     navigationSuiteType == NavigationSuiteType.WideNavigationRailCollapsed
             )
-    val floatingBar = floatingNavigation && navigationSuiteType.isNavigationBar
-    val slimBar = !floatingBar && navigationSuiteType.isShortNavigationBar
-    val customNavigation = desktopRail || floatingBar || slimBar
+    val customBar = customBottomBar.takeIf { navigationSuiteType.isNavigationBar }
+    val floatingBar = customBar == null && floatingNavigation && navigationSuiteType.isNavigationBar
+    val slimBar = customBar == null && !floatingBar && navigationSuiteType.isShortNavigationBar
+    val customNavigation = desktopRail || floatingBar || slimBar || customBar != null
     val density = LocalDensity.current
 
     // Keep the screen under one lookahead parent when navigation preferences or window size change.
@@ -426,6 +428,7 @@ fun <T> AdaptiveNavigationScaffold(
                         }
                     }
                 }
+                if (customBar != null && navigationVisible) customBar()
                 if (slimBar) {
                     SlimNavigationBar(
                         items = visibleItems,

@@ -18,6 +18,7 @@ import androidx.compose.ui.semantics.stateDescription
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.queue_current_paused
 import com.metrolist.shared.generated.resources.queue_current_playing
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import org.jetbrains.compose.resources.stringResource
 
 data class CurrentSongColors(
@@ -36,6 +37,14 @@ fun animateCurrentSongColors(
     content: Color = colorScheme.onSurface,
     subtitle: Color = colorScheme.onSurfaceVariant,
 ): CurrentSongColors {
+    if (!LocalUseDesktopUi.current) {
+        return CurrentSongColors(
+            container = container,
+            content = if (isCurrent) colorScheme.primary else content,
+            subtitle = subtitle,
+            link = subtitle,
+        )
+    }
     val initialCurrent = remember { isCurrent }
     var hasBeenCurrent by remember { mutableStateOf(initialCurrent) }
     if (isCurrent) hasBeenCurrent = true

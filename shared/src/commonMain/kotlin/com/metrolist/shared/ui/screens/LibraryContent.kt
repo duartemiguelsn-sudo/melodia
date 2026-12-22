@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
@@ -152,6 +153,8 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
+import com.metrolist.shared.ui.melodia.MelodiaIconButton
+import com.metrolist.shared.ui.melodia.pressable
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
@@ -870,6 +873,47 @@ private fun LibraryHeader(
                 }
             },
         )
+        if (!LocalUseDesktopUi.current) {
+            Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.trackPressPosition { sortMenuOffset = it.round() }) {
+                    Row(Modifier.pressable { sortExpanded = true }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(MetrolistIcons.Outlined.KeyboardArrowDown, null, Modifier.size(18.dp).graphicsLayer { rotationZ = if (ascending) 180f else 0f })
+                        Spacer(Modifier.width(4.dp))
+                        Text(text.sortLabels.getValue(sortType), style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    }
+                    ExpressiveSelectionMenu(
+                        expanded = sortExpanded,
+                        onDismissRequest = { sortExpanded = false },
+                        anchorOffset = sortMenuOffset,
+                        options = LibrarySortType.entries.filter { it.isAvailableFor(selectedFilter) },
+                        selectedOption = sortType,
+                        optionLabel = { text.sortLabels.getValue(it) },
+                        onOptionSelected = { option ->
+                            // Escolher outra vez a mesma ordem inverte-a.
+                            val direction =
+                                when {
+                                    option != sortType -> option.defaultDirection
+                                    ascending -> SortDirection.DESCENDING
+                                    else -> SortDirection.ASCENDING
+                                }
+                            Settings.shared.setLibrarySorting(
+                                sortingFilter,
+                                LibrarySorting(LibraryContentSort.valueOf(option.name), direction),
+                            )
+                        },
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                MelodiaIconButton(MetrolistIcons.Default.Search, text.search, onSearchToggle, iconSize = 22.dp)
+                MelodiaIconButton(
+                    if (isGridView) MetrolistIcons.AutoMirrored.Outlined.List else MetrolistIcons.Default.GridView,
+                    if (isGridView) text.list else text.grid,
+                    onClick = { onGridViewChange(!isGridView) },
+                    iconSize = 20.dp,
+                )
+            }
+            return@Column
+        }
         Row(
             // LazyVerticalGrid supplies unbounded height, which can inflate expressive buttons under release optimizations.
             Modifier.fillMaxWidth().height(SplitButtonDefaults.MediumContainerHeight),

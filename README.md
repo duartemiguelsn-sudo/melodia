@@ -1,3 +1,5 @@
+> **Melodia** é uma versão pessoal e não oficial, feita a partir do [Metrolist](https://github.com/MetrolistGroup/Metrolist) v14.2.0 (commit `837bf3e`), com outra interface no telemóvel. Mantém a licença GPL-3.0. Não tem ligação ao Metrolist, ao YouTube nem ao Spotify. O texto abaixo é o do projeto original.
+
 <div style="display: flex; gap: 1rem;">
   <img src="fastlane/metadata/android/en-US/images/icon.png" alt="Metrolist app icon" width="200" height="200" />
   <div>

@@ -82,8 +82,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import coil3.compose.setSingletonImageLoaderFactory
 import com.materialkolor.ktx.isLight
@@ -98,6 +100,9 @@ import com.metrolist.desktop.input.DesktopShortcutLayer
 import com.metrolist.desktop.input.desktopScrollConfig
 import com.metrolist.desktop.input.desktopSmoothWheelStep
 import com.metrolist.desktop.input.initializeLinuxX11Threading
+import com.metrolist.desktop.phone.PhonePreview
+import com.metrolist.desktop.phone.phonePreviewMode
+import com.metrolist.desktop.phone.runHeadlessPhone
 import com.metrolist.desktop.state.DesktopLocaleManager
 import com.metrolist.desktop.state.app.AppState
 import com.metrolist.desktop.state.app.DesktopNavigation
@@ -1409,6 +1414,24 @@ private fun runDesktopApp(args: Array<String>) {
 
     applicationScope.launch(Dispatchers.IO) { ThemeUtils.observeSystemTheme() }
     startupJob = applicationScope.launch { initializeBackend() }
+
+    if (phonePreviewMode == "headless") {
+        runHeadlessPhone { backendReady }
+        return
+    }
+    if (phonePreviewMode != null) {
+        application {
+            Window(
+                onCloseRequest = { shutdownApp { exitProcess(0) } },
+                title = "Melodia",
+                state = rememberWindowState(width = 409.dp, height = 891.dp),
+                resizable = false,
+            ) {
+                if (backendReady) PhonePreview()
+            }
+        }
+        return
+    }
 
     desktopApplication {
         if (!uiVisible) {

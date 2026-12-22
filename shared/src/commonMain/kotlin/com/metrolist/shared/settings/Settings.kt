@@ -508,7 +508,7 @@ class Settings(
     val isAnimatedArtworkOrCanvasEnabled: Boolean
         get() = isCanvasEnabled || enableAnimatedCovers
 
-    var audioQuality by preference("AUTO")
+    var audioQuality by preference("HIGH")
     var audioNormalization by preference(false)
     var loudnessLevel by preference(LoudnessLevelKey, LoudnessLevel.BALANCED)
     var volume by preference(0.7f)
@@ -547,8 +547,8 @@ class Settings(
     var carLightsDoorsRole by preference(CarLightsDoorsRoleKey, CarLightRole.SECONDARY)
     var carLightsRearRole by preference(CarLightsRearRoleKey, CarLightRole.TERTIARY)
     var carLightsVivid by preference(CarLightsVividKey, true)
-    var crossfadeEnabled by preference(false)
-    var crossfadeDuration by preference(10f)
+    var crossfadeEnabled by preference(true)
+    var crossfadeDuration by preference(5f)
     var crossfadeGapless by preference(true)
     var audioOffloadFailedBuild by preference(AudioOffloadFailedBuildKey, "")
     var sponsorBlockEnabled by preference(SponsorBlockEnabledKey, false)
@@ -575,7 +575,7 @@ class Settings(
     var lyricsTextSize by preference(36f)
     var lyricsLineSpacing by preference(1.3f)
     var lyricsPlusLighter by preference(LyricsPlusLighterKey, true)
-    var lyricsNeutralColor by preference(LyricsNeutralColorKey, false)
+    var lyricsNeutralColor by preference(LyricsNeutralColorKey, true)
     var lyricsAlwaysShowBackgroundLines by preference(LyricsAlwaysShowBackgroundLinesKey, false)
     var subtitleTextSize by preference(16f)
     var lyricsClickToSeek by preference(true)
@@ -946,7 +946,7 @@ class Settings(
     var lastRemoteLibraryItemKeysJson by preference(LastRemoteLibraryItemKeysJsonKey, "[]")
     var pendingRemoteLibraryRemovalKeysJson by preference(PendingRemoteLibraryRemovalKeysJsonKey, "[]")
     var deletedPlaylistIdsJson by preference(DeletedPlaylistIdsJsonKey, "[]")
-    var libraryGridView by preference(true)
+    var libraryGridView by preference(false)
     private var libraryViewsByFilterJson by preference(LibraryViewsByFilterKey, "{}")
 
     fun libraryGridView(

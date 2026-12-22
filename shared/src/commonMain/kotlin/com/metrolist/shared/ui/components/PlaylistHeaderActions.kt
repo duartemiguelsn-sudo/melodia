@@ -34,7 +34,13 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_to_favorites
 import com.metrolist.shared.generated.resources.remove_from_favorites
+import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaCollectionActions
+import com.metrolist.shared.ui.melodia.MelodiaColors
+import com.metrolist.shared.ui.melodia.MelodiaIconButton
+import com.metrolist.shared.ui.melodia.MelodiaPlayButton
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -48,7 +54,12 @@ fun PlaylistHeaderActions(
     isFavorite: Boolean,
     onFavorite: (() -> Unit)?,
     buttonHeight: Dp,
+    songs: List<SongItem> = emptyList(),
 ) {
+    if (!LocalUseDesktopUi.current) {
+        MelodiaCollectionActions(onPlayAll, onShuffle, playLabel, shuffleLabel, showPlayback, isFavorite, onFavorite, songs)
+        return
+    }
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -89,6 +100,13 @@ internal fun HeaderPlaybackButtons(
     tonalShuffle: Boolean = false,
     enabled: Boolean = true,
 ) {
+    if (!LocalUseDesktopUi.current) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            MelodiaIconButton(MetrolistIcons.Rounded.Shuffle, shuffleLabel, onShuffle, tint = MelodiaColors.Muted, iconSize = 26.dp, enabled = enabled)
+            MelodiaPlayButton(false, playLabel, onPlayAll, size = 52.dp, background = MelodiaColors.Accent, enabled = enabled)
+        }
+        return
+    }
     val labels = if (playFirst) listOf(playLabel, shuffleLabel) else listOf(shuffleLabel, playLabel)
     val icons =
         if (playFirst) {

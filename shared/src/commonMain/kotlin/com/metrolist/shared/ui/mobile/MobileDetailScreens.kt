@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -94,6 +95,8 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.LocalMelodiaDownloads
+import com.metrolist.shared.ui.melodia.MelodiaDownloads
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.PlaybackController
 import com.metrolist.shared.ui.playback.listState
@@ -113,6 +116,7 @@ import com.metrolist.shared.viewmodels.ArtistSubscriptionState
 import com.metrolist.shared.viewmodels.PlaylistPageLoader
 import com.metrolist.shared.viewmodels.artistCatalogTitles
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -121,7 +125,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
-import kotlin.time.TimeSource
 
 @Composable
 internal fun MobileAlbumScreen(
@@ -760,6 +763,13 @@ internal fun MobilePlaylistScreen(
                     }
                 }
             }
+            val downloads = LocalMelodiaDownloads.current
+            // Uma playlist grande chega às partes: antes de descarregar, vai buscar as músicas todas.
+            val allDownloads =
+                remember(downloads, loader) {
+                    downloads?.let { base -> MelodiaDownloads(base.ids) { _ -> loadRemaining { base.download(it) } } }
+                }
+            CompositionLocalProvider(LocalMelodiaDownloads provides allDownloads) {
             PlaylistContent(
                 isTrackSelected = { selection.isSelected(key(it)) },
                 trackContainer = {
@@ -969,6 +979,7 @@ internal fun MobilePlaylistScreen(
                 contentPadding = PaddingValues(bottom = 88.dp + bottomContentPadding),
                 modifier = modifier.fillMaxSize(),
             )
+            }
         }
     }
 }

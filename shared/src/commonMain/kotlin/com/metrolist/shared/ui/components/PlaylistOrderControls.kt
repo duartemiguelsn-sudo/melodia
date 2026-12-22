@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -41,8 +42,10 @@ import com.metrolist.shared.model.PlaylistSongSort
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.model.allowsReordering
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.pressable
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 
 data class PlaylistOrderControlsText(
@@ -66,6 +69,7 @@ fun PlaylistOrderControls(
     onReorderModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val useDesktopUi = LocalUseDesktopUi.current
     var sortMenuExpanded by remember { mutableStateOf(false) }
     var sortMenuOffset by remember { mutableStateOf(IntOffset.Zero) }
     val leadingFocusRequester = remember { FocusRequester() }
@@ -80,6 +84,28 @@ fun PlaylistOrderControls(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(Modifier.weight(1f).trackPressPosition { sortMenuOffset = it.round() }) {
+            if (!LocalUseDesktopUi.current) {
+                Row(
+                    Modifier.height(44.dp).pressable(enabled = !reorderMode) { sortMenuExpanded = true },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text.sortLabels.getValue(sort),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Icon(
+                        MetrolistIcons.Outlined.KeyboardArrowDown,
+                        null,
+                        Modifier.size(20.dp).graphicsLayer {
+                            rotationZ = if (sort != PlaylistSongSort.ORIGINAL && sortDirection == SortDirection.ASCENDING) 180f else 0f
+                        },
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
             SplitButtonLayout(
                 leadingButton = {
                     SplitButtonDefaults.TonalLeadingButton(
@@ -147,6 +173,7 @@ fun PlaylistOrderControls(
                     }
                 },
             )
+            }
             ExpressiveSelectionMenu(
                 expanded = sortMenuExpanded,
                 onDismissRequest = { sortMenuExpanded = false },
@@ -154,7 +181,14 @@ fun PlaylistOrderControls(
                 options = text.sortLabels.keys.toList(),
                 selectedOption = sort,
                 optionLabel = { text.sortLabels.getValue(it) },
-                onOptionSelected = { option -> onSortChange(option) },
+                onOptionSelected = { option ->
+                    // No telemóvel não há botão à parte: escolher a mesma ordem inverte-a.
+                    if (useDesktopUi || option != sort || sort == PlaylistSongSort.ORIGINAL) {
+                        onSortChange(option)
+                    } else {
+                        onSortDirectionChange(if (sortDirection == SortDirection.ASCENDING) SortDirection.DESCENDING else SortDirection.ASCENDING)
+                    }
+                },
             )
         }
         if (canReorder) {

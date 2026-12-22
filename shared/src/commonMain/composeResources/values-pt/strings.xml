@@ -2919,4 +2919,15 @@
         <item quantity="many">A importar %1$s de %2$d listas de reprodução. A importação será feita em segundo plano e receberás uma notificação quando terminar.</item>
         <item quantity="other">A importar %1$s de %2$d listas de reprodução. A importação será feita em segundo plano e receberás uma notificação quando terminar.</item>
     </plurals>
+    <string name="melodia_your_library">A tua biblioteca</string>
+    <string name="melodia_create">Criar</string>
+    <string name="melodia_browse_all">Procurar em tudo</string>
+    <string name="melodia_search_hint">O que queres ouvir?</string>
+    <string name="melodia_playing_from">A TOCAR DE</string>
+    <string name="melodia_lyrics_preview">Pré-visualização da letra</string>
+    <string name="melodia_show_lyrics">Mostrar letra</string>
+    <string name="melodia_all">Tudo</string>
+    <string name="melodia_add_liked">Adicionar às músicas de que gostas</string>
+    <string name="melodia_remove_liked">Remover das músicas de que gostas</string>
+    <string name="melodia_repeat">Repetir</string>
 </resources>

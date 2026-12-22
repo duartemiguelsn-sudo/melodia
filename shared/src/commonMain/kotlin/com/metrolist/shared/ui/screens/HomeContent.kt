@@ -114,8 +114,11 @@ import com.metrolist.shared.ui.components.YTGridItem
 import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.carouselArtworkShape
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.melodia.MelodiaCardRow
+import com.metrolist.shared.ui.melodia.MelodiaQuickGrid
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.prefersHorizontalShelves
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.utils.DragScrollableColumn
@@ -597,6 +600,17 @@ internal fun DefaultHomeShelf(
     contentWidth: Dp? = null,
 ) {
     val isVideoShelf = shelf.style != HomeShelfStyle.SPEED_DIAL && !shelf.compactRows && shelf.items.isVideoShelf()
+    val useMelodia = !isWide && !isLandscape && !LocalUseDesktopUi.current
+    if (useMelodia && shelf.style == HomeShelfStyle.SPEED_DIAL && shelf.items.size >= 2) {
+        MelodiaQuickGrid(
+            items = shelf.items,
+            currentSongId = currentSongId.value,
+            onClick = onSpeedDialItemClick ?: onItemClick,
+            onLongClick = { (onSpeedDialItemLongClick ?: onItemLongClick)?.invoke(it) },
+            modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+        )
+        return
+    }
     Column(Modifier.fillMaxWidth()) {
         HomeShelfHeader(
             shelf,
@@ -631,6 +645,17 @@ internal fun DefaultHomeShelf(
         }
         when (shelf.style) {
             HomeShelfStyle.CAROUSEL, HomeShelfStyle.ALBUM_CAROUSEL, HomeShelfStyle.SIMILAR_TO -> {
+                if (useMelodia) {
+                    MelodiaCardRow(
+                        items = shelf.items,
+                        subtitle = ::homeCardSubtitle,
+                        currentSongId = currentSongId.value,
+                        isEnabled = isItemEnabled,
+                        onClick = onItemClick,
+                        onLongClick = onItemLongClick,
+                    )
+                    return@Column
+                }
                 HomeCarouselShelf(
                     shelf,
                     onItemClick,

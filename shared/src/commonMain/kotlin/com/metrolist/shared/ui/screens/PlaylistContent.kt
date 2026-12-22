@@ -297,6 +297,8 @@ fun PlaylistContent(
         CollectionHeaderNavigation(
             if (isSearchOpen) toggleSearch else onBackClick,
             onMoreOptions,
+            // A cor da capa apaga-se quando a capa sai do ecrã.
+            coverUrl = (playlist?.let { it.customThumbnail ?: it.thumbnail }).takeIf { !showCollapsedTitle },
             title = {
                 Box(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
@@ -460,6 +462,7 @@ fun PlaylistContent(
                                                             isFavorite = isFavorite,
                                                             onFavorite = onAddToLibrary,
                                                             buttonHeight = 48.dp,
+                                                            songs = songs,
                                                         )
                                                     }
                                                 } else {
@@ -667,6 +670,7 @@ fun PlaylistContent(
                                                             isFavorite = isFavorite,
                                                             onFavorite = onAddToLibrary,
                                                             buttonHeight = 40.dp,
+                                                            songs = songs,
                                                         )
                                                     }
                                                 } else {

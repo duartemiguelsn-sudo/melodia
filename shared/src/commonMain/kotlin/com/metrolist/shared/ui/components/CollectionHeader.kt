@@ -1,5 +1,7 @@
 package com.metrolist.shared.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,15 +23,22 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.coverTint
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPopupSource
+import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.theme.uiEnhanced
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -77,6 +86,10 @@ internal fun CollectionHeader(
                 artwork(Modifier.size(mediumArtworkSize), uiEnhanced(8.dp, 16.dp))
                 CollectionInfoCard(Modifier.weight(1f), content)
             }
+        } else if (!isWide && !LocalUseDesktopUi.current) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { artwork(Modifier.size(232.dp), 6.dp) }
+            Spacer(Modifier.height(20.dp))
+            Column(Modifier.fillMaxWidth(), content = content)
         } else {
             artwork(Modifier.fillMaxWidth().aspectRatio(1f), uiEnhanced(8.dp, if (isWide) 20.dp else 28.dp))
             Spacer(Modifier.height(16.dp))
@@ -129,9 +142,12 @@ fun CollectionHeaderNavigation(
     onMoreOptions: (() -> Unit)? = null,
     title: (@Composable () -> Unit)? = null,
     selectionControls: (@Composable () -> Unit)? = null,
+    coverUrl: String? = null,
     content: @Composable () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
+    val tint = if (coverUrl != null && !LocalUseDesktopUi.current) coverTint(rememberArtworkSeedColor(coverUrl)) else Color.Transparent
+    val glow by animateColorAsState(tint, tween(400))
+    Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(listOf(glow, glow.copy(alpha = 0f)), endY = 380.dp.toPx())) }) {
         if (selectionControls != null) {
             Column(Modifier.fillMaxSize()) {
                 selectionControls()

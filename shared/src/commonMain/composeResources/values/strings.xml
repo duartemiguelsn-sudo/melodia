@@ -6018,4 +6018,15 @@
     <string name="remote_api_revoke">Revoke</string>
     <!-- Translators: %1$s is the name of a client. -->
     <string name="remote_api_revoke_message">%1$s is disconnected and can no longer connect. This cannot be undone.</string>
+    <string name="melodia_your_library">Your Library</string>
+    <string name="melodia_create">Create</string>
+    <string name="melodia_browse_all">Browse all</string>
+    <string name="melodia_search_hint">What do you want to listen to?</string>
+    <string name="melodia_playing_from">PLAYING FROM</string>
+    <string name="melodia_lyrics_preview">Lyrics preview</string>
+    <string name="melodia_show_lyrics">Show lyrics</string>
+    <string name="melodia_all">All</string>
+    <string name="melodia_add_liked">Add to Liked Songs</string>
+    <string name="melodia_remove_liked">Remove from Liked Songs</string>
+    <string name="melodia_repeat">Repeat</string>
 </resources>

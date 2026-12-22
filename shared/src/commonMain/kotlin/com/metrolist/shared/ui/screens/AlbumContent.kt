@@ -233,6 +233,8 @@ fun AlbumContent(
         CollectionHeaderNavigation(
             if (isSearchOpen) toggleSearch else onBackClick,
             onMoreOptions,
+            // A cor da capa apaga-se quando a capa sai do ecrã.
+            coverUrl = (album.thumbnail).takeIf { !showCollapsedTitle },
             title = {
                 Box(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
@@ -286,6 +288,7 @@ fun AlbumContent(
                                 playLabel = text.play,
                                 shuffleLabel = text.shuffle,
                                 buttonHeight = if (isWide) 48.dp else 40.dp,
+                                songs = songs,
                                 showPlayback = showPlayback,
                                 isFavorite = isFavorite,
                                 onFavorite = onFavorite,
