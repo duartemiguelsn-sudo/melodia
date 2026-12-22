@@ -345,6 +345,13 @@ kotlin {
             baseName = "Shared"
             isStatic = true
             freeCompilerArgs += "-Xadd-light-debug=enable"
+            // Os Macs grátis do GitHub não têm memória para a otimização global do programa inteiro.
+            // São as mesmas fases que o compilador salta quando usa caches estáticas.
+            if (project.findProperty("melodiaLeve") == "true") {
+                freeCompilerArgs +=
+                    "-Xdisable-phases=BuildDFG,RemoveRedundantCallsToStaticInitializersPhase,PreCodegenInliner," +
+                    "DevirtualizationAnalysis,Devirtualization,DCEPhase,EscapeAnalysis"
+            }
         }
     }
 

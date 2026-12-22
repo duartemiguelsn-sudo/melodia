@@ -1,19 +1,35 @@
 # Faz o ficheiro .ipa para instalar no iPhone. Corre só quando alguém carrega em «Run workflow».
+# «leve» salta a otimização global, que não cabe na memória do Mac grátis; «completa» tenta-a com mais memória.
 name: Melodia iPhone
 
 on:
   workflow_dispatch:
+    inputs:
+      versoes:
+        description: Versões a fazer
+        type: choice
+        default: '["leve"]'
+        options:
+          - '["leve"]'
+          - '["completa"]'
+          - '["leve","completa"]'
 
 permissions:
   contents: read
 
 jobs:
   ipa:
+    name: ${{ matrix.versao }}
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        versao: ${{ fromJSON(inputs.versoes) }}
     env:
-      GRADLE_OPTS: -Dorg.gradle.jvmargs="-XX:MaxRAMPercentage=60.0 -XX:+UseParallelGC"
+      GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx${{ matrix.versao == 'leve' && '5g' || '12g' }} -XX:+UseSerialGC"
       ORG_GRADLE_PROJECT_org.gradle.workers.max: "2"
+      ORG_GRADLE_PROJECT_melodiaLeve: ${{ matrix.versao == 'leve' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -23,12 +39,18 @@ jobs:
         with:
           cache-scope: melodia-ios
           persist-configuration-cache: 'false'
-      - run: xcodebuild -version
-      - run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
-      - run: ./scripts/build_ios.sh --ipa
+      - run: xcodebuild -version && sysctl hw.memsize hw.ncpu
+      - name: Compilar
+        run: ./gradlew :shared:compileKotlinIosArm64 --no-configuration-cache
+      - name: Libertar memória
+        run: ./gradlew --stop
+      - name: Juntar
+        run: ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-configuration-cache
+      - name: Fazer o ficheiro do iPhone
+        run: ./scripts/build_ios.sh --ipa
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: Melodia-iPhone
+          name: Melodia-iPhone-${{ matrix.versao }}
           path: dist/Metrolist.ipa
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
