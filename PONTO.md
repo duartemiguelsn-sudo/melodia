@@ -18,6 +18,12 @@ App de música para iPhone, com uma disposição parecida à do Spotify, feita a
 - As automações do Metrolist foram retiradas; só fica `melodia-iphone.yml` (separador Actions, «Run workflow»), que faz o `.ipa`.
 - O repositório é público: nada de dados pessoais, e os commits usam o email anónimo do GitHub.
 
+## Estado (23/12/2026)
+- Primeiro `.ipa` feito com sucesso (execução 51182657710, desenho antigo). A versão «leve» demora cerca de 1h10 no GitHub.
+- Segunda volta ao desenho feita e vista no PC: animações, deslizar para a fila, botão verde fixo, menu lateral, «Criar», página de artista.
+
 ## Falta
 1. Instalar no iPhone com o AltStore (a Apple obriga a renovar a cada 7 dias).
-2. Testar no iPhone: dados móveis (há uma queixa aberta no Metrolist), descarregar playlist, ecrã bloqueado, transições.
+2. Testar no iPhone: dados móveis (há uma queixa aberta no Metrolist), descarregar playlist e ver o anel verde encher, ecrã bloqueado, transições, vibração, cor da capa até ao topo do ecrã.
+3. Desenho ainda do Metrolist: menus «⋮», definições e estatísticas. Ao voltar com o dedo, por baixo vê-se um fundo liso e não a página anterior.
+4. Correr o `ktlint` (formatação do código).

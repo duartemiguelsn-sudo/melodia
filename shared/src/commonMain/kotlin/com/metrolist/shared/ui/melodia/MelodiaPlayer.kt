@@ -7,10 +7,14 @@ package com.metrolist.shared.ui.melodia
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
@@ -46,6 +50,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -59,6 +64,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -87,6 +93,8 @@ import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.haptics.HapticEvent
+import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.LocalPlayerPlatform
@@ -97,6 +105,7 @@ import com.metrolist.shared.viewmodels.PlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private enum class PlayerPanel { LYRICS, QUEUE }
@@ -388,7 +397,10 @@ private fun SeekBar(
     val live = if (durationMs > 0) (position.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
     val fraction = if (dragging) dragFraction else live
     val shownFraction by rememberUpdatedState(fraction)
-    val thumb by animateDpAsState(if (dragging) 8.dp else 6.dp, tween(120))
+    val haptics = rememberMetrolistHaptics()
+    val thumb by animateDpAsState(if (dragging) 9.dp else 6.dp, tween(120))
+    val track by animateDpAsState(if (dragging) 6.dp else 4.dp, tween(120))
+    val clockColor by animateColorAsState(Color.White.copy(alpha = if (dragging) 1f else 0.72f), tween(120))
     val duration by rememberUpdatedState(durationMs)
     Column(modifier) {
         Box(
@@ -409,6 +421,7 @@ private fun SeekBar(
                         fun at(x: Float) = (x / size.width).coerceIn(0f, 1f)
                         dragFraction = at(down.position.x)
                         dragging = true
+                        haptics.perform(HapticEvent.DRAG_SNAP)
                         horizontalDrag(down.id) { change ->
                             change.consume()
                             dragFraction = at(change.position.x)
@@ -417,7 +430,7 @@ private fun SeekBar(
                         dragging = false
                     }
                 }.drawBehind {
-                    val thickness = 4.dp.toPx()
+                    val thickness = track.toPx()
                     val y = size.height / 2
                     val radius = CornerRadius(thickness)
                     val top = Offset(0f, y - thickness / 2)
@@ -427,9 +440,8 @@ private fun SeekBar(
                 },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            val color = Color.White.copy(alpha = 0.72f)
-            Text(clock(if (dragging) (dragFraction * durationMs).toLong() else position), color = color, fontSize = 11.sp, lineHeight = 14.sp)
-            Text(clock(durationMs), color = color, fontSize = 11.sp, lineHeight = 14.sp)
+            Text(clock(if (dragging) (dragFraction * durationMs).toLong() else position), color = clockColor, fontSize = 11.sp, lineHeight = 14.sp)
+            Text(clock(durationMs), color = clockColor, fontSize = 11.sp, lineHeight = 14.sp)
         }
     }
 }
@@ -464,15 +476,9 @@ private fun Controls(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ToggleIcon(MetrolistIcons.Rounded.Shuffle, stringResource(Res.string.shuffle), ui.isShuffleOn, viewModel::toggleShuffle)
-        MelodiaIconButton(MetrolistIcons.Rounded.SkipPrevious, stringResource(Res.string.previous), viewModel::previous, iconSize = 42.dp)
+        SkipButton(MetrolistIcons.Rounded.SkipPrevious, stringResource(Res.string.previous), -1, true, viewModel::previous)
         PlayPause(ui.isPlaying, isLoading, viewModel)
-        MelodiaIconButton(
-            MetrolistIcons.Rounded.SkipNext,
-            stringResource(Res.string.next),
-            viewModel::next,
-            iconSize = 42.dp,
-            enabled = ui.canSkipNext,
-        )
+        SkipButton(MetrolistIcons.Rounded.SkipNext, stringResource(Res.string.next), 1, ui.canSkipNext, viewModel::next)
         ToggleIcon(
             if (ui.repeatMode == REPEAT_ONE) MetrolistIcons.Rounded.RepeatOne else MetrolistIcons.Rounded.Repeat,
             stringResource(Res.string.melodia_repeat),
@@ -484,6 +490,37 @@ private fun Controls(
 
 private const val REPEAT_ONE = 1
 
+/** A seta dá um pequeno passo para o lado para onde a música vai. */
+@Composable
+private fun SkipButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    description: String,
+    direction: Int,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val haptics = rememberMetrolistHaptics()
+    val nudge = remember { Animatable(0f) }
+    val press = {
+        haptics.perform(HapticEvent.PRESS)
+        onClick()
+        scope.launch {
+            nudge.animateTo(1f, tween(80))
+            nudge.animateTo(0f, spring(dampingRatio = 0.55f, stiffness = 500f))
+        }
+        Unit
+    }
+    MelodiaIconButton(
+        icon,
+        description,
+        press,
+        Modifier.graphicsLayer { translationX = nudge.value * direction * 6.dp.toPx() },
+        iconSize = 42.dp,
+        enabled = enabled,
+    )
+}
+
 /** Verde e com um ponto por baixo quando está ligado: não depende só da cor. */
 @Composable
 private fun ToggleIcon(
@@ -492,10 +529,21 @@ private fun ToggleIcon(
     active: Boolean,
     onClick: () -> Unit,
 ) {
+    val haptics = rememberMetrolistHaptics()
     val tint by animateColorAsState(if (active) MelodiaColors.Accent else Color.White, tween(150))
     Box(contentAlignment = Alignment.BottomCenter) {
-        MelodiaIconButton(icon, description, onClick, tint = tint, iconSize = 24.dp)
-        if (active) Box(Modifier.padding(bottom = 3.dp).size(4.dp).clip(RoundedCornerShape(2.dp)).background(MelodiaColors.Accent))
+        val press = {
+            haptics.toggle(!active)
+            onClick()
+        }
+        MelodiaIconButton(icon, description, press, tint = tint, iconSize = 24.dp)
+        AnimatedVisibility(
+            active,
+            enter = scaleIn(spring(dampingRatio = 0.5f, stiffness = 600f)),
+            exit = scaleOut(tween(100)),
+        ) {
+            Box(Modifier.padding(bottom = 3.dp).size(4.dp).clip(RoundedCornerShape(2.dp)).background(MelodiaColors.Accent))
+        }
     }
 }
 

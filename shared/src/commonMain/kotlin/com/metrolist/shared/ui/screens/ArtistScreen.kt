@@ -2,8 +2,12 @@
 
 package com.metrolist.shared.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
@@ -14,6 +18,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -129,6 +134,8 @@ import com.metrolist.shared.generated.resources.back
 import com.metrolist.shared.generated.resources.error_occurred
 import com.metrolist.shared.generated.resources.error_unknown
 import com.metrolist.shared.generated.resources.loading
+import com.metrolist.shared.generated.resources.melodia_follow
+import com.metrolist.shared.generated.resources.melodia_following
 import com.metrolist.shared.generated.resources.monthly_audience_short
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.generated.resources.play
@@ -179,11 +186,16 @@ import com.metrolist.shared.ui.components.loadingShimmer
 import com.metrolist.shared.ui.components.rememberCurrentSongArtworkRotation
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaColors
+import com.metrolist.shared.ui.melodia.MelodiaIconButton
+import com.metrolist.shared.ui.melodia.MelodiaPlayButton
+import com.metrolist.shared.ui.melodia.pressable
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.widthBreakpoint
@@ -985,6 +997,7 @@ private fun ArtistHeader(
         derivedStateOf { contentAlpha() > 0f }
     }
     val actionsEnabled = !isPlaceholder && isHeroVisible
+    val phone = useCompactControls && !LocalUseDesktopUi.current
     val isLightSurface = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     val heroTextColor = if (isLightSurface) MaterialTheme.colorScheme.onSurface else Color.White
     val heroSubColor = if (isLightSurface) MaterialTheme.colorScheme.onSurfaceVariant else Color.White.copy(alpha = 0.82f)
@@ -997,8 +1010,8 @@ private fun ArtistHeader(
     val heroTitleStyle =
         MaterialTheme.typography.displayMedium.copy(
             fontWeight = FontWeight(850),
-            fontSize = if (useCompactControls) 40.sp else 54.sp,
-            lineHeight = if (useCompactControls) 44.sp else 58.sp,
+            fontSize = if (phone) 46.sp else if (useCompactControls) 40.sp else 54.sp,
+            lineHeight = if (phone) 50.sp else if (useCompactControls) 44.sp else 58.sp,
             letterSpacing = (-1).sp,
             shadow = textShadow,
         )
@@ -1025,7 +1038,7 @@ private fun ArtistHeader(
                             Modifier
                         },
                     ),
-            horizontalAlignment = Alignment.CenterHorizontally,
+            horizontalAlignment = if (phone) Alignment.Start else Alignment.CenterHorizontally,
         ) {
             val titleModifier = Modifier.onGloballyPositioned { onTitleTop(it.boundsInWindow().top) }
             val logoUrl = artistLogoUrl?.takeIf { !isLightSurface }
@@ -1034,14 +1047,14 @@ private fun ArtistHeader(
             if (isPlaceholder && artist.title.isBlank()) {
                 ArtistPlaceholderText(heroTitleStyle, titleModifier.loadingShimmer(), 0.45f)
             } else {
-                Box(contentAlignment = Alignment.Center) {
+                Box(contentAlignment = if (phone) Alignment.CenterStart else Alignment.Center) {
                     if (!showLogo) {
                         Text(
                             text = artist.displayTitle,
                             modifier = titleModifier.then(if (isPlaceholder) Modifier.clearAndSetSemantics {} else Modifier),
                             style = heroTitleStyle,
                             color = heroTextColor,
-                            textAlign = TextAlign.Center,
+                            textAlign = if (phone) TextAlign.Start else TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1080,7 +1093,7 @@ private fun ArtistHeader(
                         text = audienceSummary,
                         style = MaterialTheme.typography.bodyMedium.copy(shadow = textShadow),
                         color = heroSubColor,
-                        textAlign = TextAlign.Center,
+                        textAlign = if (phone) TextAlign.Start else TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1151,7 +1164,18 @@ private fun ArtistHeader(
                         )
                     val subscribeIcon = if (isSubscribed) MetrolistIcons.Filled.Check else MetrolistIcons.Filled.Add
 
-                    if (useCompactControls) {
+                    if (phone) {
+                        ArtistPhoneActions(
+                            isSubscribed = isSubscribed,
+                            subscribeSuccessCount = subscribeSuccessCount,
+                            showSubscribe = showSubscribe,
+                            enabled = actionsEnabled,
+                            onSubscribeClick = onSubscribeClick,
+                            onMixClick = onMixClick,
+                            onShuffleClick = onShuffleClick,
+                            onPlayAllClick = onPlayAllClick,
+                        )
+                    } else if (useCompactControls) {
                         // Phones get one row that always fits: the labeled actions share the free width
                         // and shuffle and radio stay icon-only, so nothing is pushed into an overflow menu.
                         Row(
@@ -1346,6 +1370,47 @@ private fun ArtistHeader(
             }
         }
     }
+}
+
+/** Uma linha como a que se conhece: seguir à esquerda, tocar à direita, perto do polegar. */
+@Composable
+private fun RowScope.ArtistPhoneActions(
+    isSubscribed: Boolean,
+    subscribeSuccessCount: Int,
+    showSubscribe: Boolean,
+    enabled: Boolean,
+    onSubscribeClick: () -> Unit,
+    onMixClick: () -> Unit,
+    onShuffleClick: () -> Unit,
+    onPlayAllClick: () -> Unit,
+) {
+    if (showSubscribe) {
+        val outline by animateColorAsState(if (isSubscribed) Color.White else Color.White.copy(alpha = 0.5f), tween(180))
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .height(34.dp)
+                    .pressable(enabled = enabled, pressedScale = 0.94f, onClick = onSubscribeClick)
+                    .border(1.dp, outline, CircleShape)
+                    .animateContentSize(tween(200))
+                    .padding(horizontal = 16.dp),
+                Alignment.Center,
+            ) {
+                Text(
+                    stringResource(if (isSubscribed) Res.string.melodia_following else Res.string.melodia_follow),
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
+            }
+            SubscribeConfetti(subscribeSuccessCount, Modifier.matchParentSize())
+        }
+    }
+    MelodiaIconButton(MetrolistIcons.Outlined.Radio, stringResource(Res.string.radio), onMixClick, tint = MelodiaColors.Muted, enabled = enabled)
+    Spacer(Modifier.weight(1f))
+    MelodiaIconButton(MetrolistIcons.Rounded.Shuffle, stringResource(Res.string.shuffle), onShuffleClick, tint = MelodiaColors.Muted, enabled = enabled)
+    MelodiaPlayButton(false, stringResource(Res.string.play), onPlayAllClick, size = 52.dp, background = MelodiaColors.Accent, enabled = enabled)
 }
 
 @Composable

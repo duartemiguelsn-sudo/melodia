@@ -2930,4 +2930,10 @@
     <string name="melodia_add_liked">Adicionar às músicas de que gostas</string>
     <string name="melodia_remove_liked">Remover das músicas de que gostas</string>
     <string name="melodia_repeat">Repetir</string>
+    <string name="melodia_added_queue">Adicionada à fila</string>
+    <string name="melodia_follow">Seguir</string>
+    <string name="melodia_following">A seguir</string>
+    <string name="melodia_playlist_hint">Cria uma lista com as tuas músicas</string>
+    <string name="melodia_together_hint">Ouve ao mesmo tempo que os teus amigos</string>
+    <string name="melodia_account_hint">Iniciar sessão ou trocar de conta</string>
 </resources>

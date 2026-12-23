@@ -9,6 +9,7 @@ package com.metrolist.shared.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -122,9 +123,12 @@ import com.metrolist.shared.settings.displayTitle
 import com.metrolist.shared.state.SongMetadataState
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.PlayingMark
+import com.metrolist.shared.ui.melodia.pressFeedback
 import com.metrolist.shared.ui.menu.artworkMenuActions
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AlbumArtworkSource
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberAlbumArtworkSource
@@ -324,7 +328,9 @@ fun SongListItem(
 ) {
     if (song.isHiddenByAiLabel()) return
     val effectiveSong = SongMetadataState.displayed(song)
-    val hasArtwork = song.thumbnail != null && (isCurrent || showThumbnail || leadingContent != null || index == null)
+    val desktopUi = LocalUseDesktopUi.current
+    val pressSource = remember { MutableInteractionSource() }
+    val hasArtwork = song.thumbnail != null && ((isCurrent && desktopUi) || showThumbnail || leadingContent != null || index == null)
     val colors = animateCurrentSongColors(isCurrent)
     val contentColor = colors.content
     val subtitleColor = colors.subtitle
@@ -338,11 +344,14 @@ fun SongListItem(
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .alpha(if (enabled) 1f else 0.38f)
-                .clip(if (isCurrent) CircleShape else gridCellShape())
+                .then(if (desktopUi) Modifier else Modifier.pressFeedback(pressSource))
+                .clip(if (isCurrent && desktopUi) CircleShape else gridCellShape())
                 .background(colors.container)
-                .focusOutline(if (isCurrent) CircleShape else gridCellShape())
+                .focusOutline(if (isCurrent && desktopUi) CircleShape else gridCellShape())
                 .currentSongSemantics(isCurrent, isPlaying)
                 .combinedClickable(
+                    interactionSource = pressSource,
+                    indication = if (desktopUi) LocalIndication.current else null,
                     onClick = {
                         if (enabled) {
                             onClick()
@@ -370,7 +379,7 @@ fun SongListItem(
                 modifier = Modifier.width(36.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                if (isCurrent && !hasArtwork) {
+                if (isCurrent && !hasArtwork && (desktopUi || index == null)) {
                     Icon(
                         imageVector = if (isPlaying) MetrolistIcons.Rounded.PlayArrow else MetrolistIcons.Default.Pause,
                         contentDescription = null,
@@ -381,7 +390,7 @@ fun SongListItem(
                     Text(
                         text = "${index!! + 1}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isCurrent) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
@@ -416,13 +425,16 @@ fun SongListItem(
         }
 
         Column(modifier = Modifier.weight(1f)) {
-            ListItemTitle(
-                text = effectiveSong.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                color = contentColor,
-                maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!desktopUi) PlayingMark(isCurrent, isPlaying)
+                ListItemTitle(
+                    text = effectiveSong.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
+                    color = contentColor,
+                    maxLines = if (!effectiveSong.isPodcast && Settings.shared.multilineSongTitles) 3 else 1,
+                )
+            }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ItemStatusBadges(effectiveSong, isDownloaded)

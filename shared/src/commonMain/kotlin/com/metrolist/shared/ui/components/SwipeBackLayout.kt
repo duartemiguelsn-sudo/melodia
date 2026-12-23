@@ -53,13 +53,6 @@ fun SwipeBackLayout(
     previousContent: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    if (!enabled) {
-        Box(modifier = modifier.fillMaxSize()) {
-            content()
-        }
-        return
-    }
-
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
@@ -79,7 +72,8 @@ fun SwipeBackLayout(
                     val velocityTracker = VelocityTracker()
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
-                        if (animatable.isRunning) return@awaitEachGesture
+                        // A estrutura é sempre a mesma: se mudasse, a página era recriada e perdia a animação.
+                        if (!enabled || animatable.isRunning) return@awaitEachGesture
                         val width = size.width.toFloat()
                         if (width <= 0f) return@awaitEachGesture
 

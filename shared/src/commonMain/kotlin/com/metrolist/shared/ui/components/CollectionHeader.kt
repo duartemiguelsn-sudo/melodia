@@ -1,6 +1,7 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -8,12 +9,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -27,15 +30,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.go_back
 import com.metrolist.shared.generated.resources.more_options
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.coverRecede
 import com.metrolist.shared.ui.melodia.coverTint
+import com.metrolist.shared.ui.melodia.darker
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
@@ -87,7 +95,7 @@ internal fun CollectionHeader(
                 CollectionInfoCard(Modifier.weight(1f), content)
             }
         } else if (!isWide && !LocalUseDesktopUi.current) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { artwork(Modifier.size(232.dp), 6.dp) }
+            Box(Modifier.fillMaxWidth().coverRecede(), contentAlignment = Alignment.Center) { artwork(Modifier.size(232.dp), 6.dp) }
             Spacer(Modifier.height(20.dp))
             Column(Modifier.fillMaxWidth(), content = content)
         } else {
@@ -143,11 +151,25 @@ fun CollectionHeaderNavigation(
     title: (@Composable () -> Unit)? = null,
     selectionControls: (@Composable () -> Unit)? = null,
     coverUrl: String? = null,
+    collapsed: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val tint = if (coverUrl != null && !LocalUseDesktopUi.current) coverTint(rememberArtworkSeedColor(coverUrl)) else Color.Transparent
     val glow by animateColorAsState(tint, tween(400))
-    Box(Modifier.fillMaxSize().drawBehind { drawRect(Brush.verticalGradient(listOf(glow, glow.copy(alpha = 0f)), endY = 380.dp.toPx())) }) {
+    // Ao rolar, a cor da capa sai do topo da página e fica só na barra, como fundo do título.
+    val bar by animateFloatAsState(if (collapsed) 1f else 0f, tween(220))
+    val statusBar = WindowInsets.statusBars.getTop(LocalDensity.current).toFloat()
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            val top = Offset(0f, -statusBar)
+            drawRect(
+                Brush.verticalGradient(listOf(glow.copy(alpha = glow.alpha * (1f - bar)), glow.copy(alpha = 0f)), startY = -statusBar, endY = 380.dp.toPx()),
+                topLeft = top,
+                size = Size(size.width, size.height + statusBar),
+            )
+            if (bar > 0f) drawRect(glow.darker(0.35f).copy(alpha = glow.alpha * bar), topLeft = top, size = Size(size.width, 60.dp.toPx() + statusBar))
+        },
+    ) {
         if (selectionControls != null) {
             Column(Modifier.fillMaxSize()) {
                 selectionControls()

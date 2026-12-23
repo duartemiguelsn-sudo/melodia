@@ -216,6 +216,15 @@ fun runHeadlessPhone(ready: () -> Boolean): Unit =
                                 "ok".encodeToByteArray()
                             }
 
+                            // Toca e fotografa a meio da animação, `ms` depois de largar.
+                            "/tapshot" -> {
+                                send(PointerEventType.Press, x, y)
+                                delay(60)
+                                send(PointerEventType.Release, x, y)
+                                delay(coordinate("ms").toLong())
+                                frame.encodeToData(EncodedImageFormat.PNG)!!.bytes
+                            }
+
                             "/drag" -> {
                                 val x2 = coordinate("x2")
                                 val y2 = coordinate("y2")

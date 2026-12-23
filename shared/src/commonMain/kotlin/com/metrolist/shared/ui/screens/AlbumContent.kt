@@ -27,6 +27,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -66,10 +67,15 @@ import com.metrolist.shared.ui.components.PlaylistOrderControls
 import com.metrolist.shared.ui.components.SongListItem
 import com.metrolist.shared.ui.components.mediumCollectionArtworkSize
 import com.metrolist.shared.ui.components.rememberItemPlayback
+import com.metrolist.shared.ui.melodia.LocalMelodiaHeaderScroll
+import com.metrolist.shared.ui.melodia.LocalMelodiaPlayDocked
+import com.metrolist.shared.ui.melodia.MelodiaDockedPlay
+import com.metrolist.shared.ui.melodia.melodiaHeaderScroll
 import com.metrolist.shared.ui.menu.onSecondaryClick
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
 import com.metrolist.shared.ui.navigation.ContentMaxWidth
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.rememberHingeSplitState
 import com.metrolist.shared.ui.navigation.widthBreakpoint
@@ -233,8 +239,8 @@ fun AlbumContent(
         CollectionHeaderNavigation(
             if (isSearchOpen) toggleSearch else onBackClick,
             onMoreOptions,
-            // A cor da capa apaga-se quando a capa sai do ecrã.
-            coverUrl = (album.thumbnail).takeIf { !showCollapsedTitle },
+            coverUrl = album.thumbnail,
+            collapsed = showCollapsedTitle && twoPane == false,
             title = {
                 Box(Modifier.fillMaxWidth()) {
                     AnimatedVisibility(
@@ -469,6 +475,12 @@ fun AlbumContent(
                         )
                     }
                 } else {
+                    val docksPlay = !LocalUseDesktopUi.current && !isMedium
+                    val headerScroll = remember(activeListState) { { activeListState.melodiaHeaderScroll() } }
+                    CompositionLocalProvider(
+                        LocalMelodiaPlayDocked provides docksPlay,
+                        LocalMelodiaHeaderScroll provides headerScroll,
+                    ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         DragScrollableColumn(
                             state = activeListState,
@@ -640,6 +652,16 @@ fun AlbumContent(
                             state = activeListState,
                             modifier = Modifier.align(Alignment.CenterEnd).padding(contentPadding),
                         )
+                        if (docksPlay && showPlayback && !isSearchOpen && !selectionActive) {
+                            MelodiaDockedPlay(
+                                listState = activeListState,
+                                playLabel = text.play,
+                                isCurrentCollection = currentSongId != null && displayedSongs.any { it.id == currentSongId },
+                                isPlaying = isPlaying,
+                                onPlay = { playDisplayed(onPlayAll) },
+                            )
+                        }
+                    }
                     }
                 }
             }

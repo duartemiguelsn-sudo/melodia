@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 
 @Composable
 fun GroupedListItem(
@@ -33,7 +34,7 @@ fun GroupedListItem(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape =
-                if (isCurrent) {
+                if (isCurrent && LocalUseDesktopUi.current) {
                     CircleShape
                 } else {
                     RoundedCornerShape(

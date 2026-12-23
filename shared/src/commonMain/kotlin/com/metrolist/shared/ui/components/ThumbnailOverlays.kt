@@ -140,6 +140,7 @@ internal fun rememberArtworkShapeRotation(
     spinning: Boolean,
     motionEnabled: Boolean,
 ): State<Float> {
+    if (!LocalUseDesktopUi.current) return ZeroFloatState
     var hasAnimated by remember { mutableStateOf(spinning && motionEnabled) }
     if (spinning && motionEnabled) hasAnimated = true
     if (!hasAnimated) return ZeroFloatState

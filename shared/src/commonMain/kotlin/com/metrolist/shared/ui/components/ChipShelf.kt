@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.chip_content_description
+import com.metrolist.shared.ui.melodia.MelodiaFilterRow
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll
 import org.jetbrains.compose.resources.stringResource
@@ -54,6 +56,22 @@ fun <T> ChipShelf(
     scrollState: ScrollState = rememberScrollState(),
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
+    if (!LocalUseDesktopUi.current && pinnedLabel == null) {
+        MelodiaFilterRow(
+            options,
+            selectedOption,
+            onSelectionChange,
+            label,
+            modifier,
+            contentPadding,
+            scrollState,
+            allLabel,
+            selectionRequired,
+            leadingContent,
+            trailingContent,
+        )
+        return
+    }
     Row(
         modifier =
             modifier

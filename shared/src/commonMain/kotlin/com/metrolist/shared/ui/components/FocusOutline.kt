@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.theme.contrastRatio
 import kotlinx.coroutines.launch
 
@@ -65,6 +66,8 @@ fun Modifier.focusOutline(
     borderWidth: Dp = 3.dp,
     focused: Boolean? = null,
 ): Modifier {
+    // O contorno é para teclado; num telemóvel só apareceria por engano.
+    if (!LocalUseDesktopUi.current) return this
     val colors = MaterialTheme.colorScheme
     val contrastColor =
         when (color) {

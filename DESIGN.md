@@ -13,6 +13,15 @@ Referência: a app do Spotify no iPhone (disposição e gestos). Sem o logótipo
 - Doherty: cada toque encolhe logo (90 ms).
 
 ## Movimento
-- O leitor cresce a partir do mini-leitor (sai da origem) e arrasta-se com o dedo (interrompível).
-- Arrastar a capa muda de música. Letra e fila sobem em 350 ms e saem em 230 ms.
-- O visto de «gosto» salta um pouco (follow-through).
+- **Ecrãs** (tempos medidos numa gravação do Spotify): abrir entra da direita em 340 ms e a página antiga recua um quarto; voltar sai pela direita em 290 ms. O cabeçalho viaja com a página. Entre separadores a antiga sai logo e a nova aparece em 240 ms.
+- **Menu lateral:** tocar na fotografia empurra a página para a direita (300 ms); arrastar ou tocar fora fecha.
+- **Criar:** a janela sobe da barra e o «+» roda até ser «×» (sai da origem).
+- **Leitor:** cresce a partir do mini-leitor (sai da origem) e arrasta-se com o dedo (interrompível). Arrastar a capa muda de música. Letra e fila sobem em 350 ms e saem em 230 ms.
+- **Playlist e álbum:** ao rolar, a capa encolhe e apaga-se presa ao dedo, a cor passa para a barra de cima e o botão verde fica preso por baixo dela (Fitts).
+- **Deslizar uma música para a direita** põe-na na fila: verde por trás, ícone que cresce quando já se pode largar, resistência depois desse ponto. Os 32 dp da esquerda são do gesto de voltar.
+- **Filtros:** escolher um recolhe os outros e mostra um «×» (Hick).
+- **Descarregar:** anel verde que se enche e visto que salta no fim (gradiente de meta, pico e fim).
+- **Gosto:** o verde enche a partir do centro e o visto salta (follow-through). Tocar/pausar troca de forma a partir do centro. As setas dão um passo para o lado da música.
+- **A tocar:** barras verdes antes do título. Sem rodar nem mudar a forma das capas.
+- **Vibração (só no iPhone):** leve ao tocar e saltar, média ao ligar gosto/aleatório/repetir, um clique ao passar o ponto de largar, confirmação no fim.
+- **Listas** desvanecem-se antes do mini-leitor.

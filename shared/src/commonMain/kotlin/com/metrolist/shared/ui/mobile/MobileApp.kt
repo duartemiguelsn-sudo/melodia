@@ -90,6 +90,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -156,7 +157,11 @@ import com.metrolist.shared.generated.resources.liked_songs
 import com.metrolist.shared.generated.resources.listen_together
 import com.metrolist.shared.generated.resources.loading
 import com.metrolist.shared.generated.resources.logo
+import com.metrolist.shared.generated.resources.melodia_account_hint
 import com.metrolist.shared.generated.resources.melodia_all
+import com.metrolist.shared.generated.resources.melodia_create
+import com.metrolist.shared.generated.resources.melodia_playlist_hint
+import com.metrolist.shared.generated.resources.melodia_together_hint
 import com.metrolist.shared.generated.resources.melodia_your_library
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab
 import com.metrolist.shared.generated.resources.mysterious_fourth_tab_description
@@ -168,14 +173,17 @@ import com.metrolist.shared.generated.resources.playback_error_unable_to_play_li
 import com.metrolist.shared.generated.resources.playlist_cover_updated
 import com.metrolist.shared.generated.resources.queue
 import com.metrolist.shared.generated.resources.queued_downloads
+import com.metrolist.shared.generated.resources.recently_played
 import com.metrolist.shared.generated.resources.removed_downloads
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.search_history_removal_failed
+import com.metrolist.shared.generated.resources.settings
 import com.metrolist.shared.generated.resources.settings_diagnostic_logging_description
 import com.metrolist.shared.generated.resources.settings_storage_summary
 import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.shuffle
+import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.generated.resources.subscribed_to_artist
 import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
@@ -241,6 +249,7 @@ import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.listentogether.ListenTogetherGlobalEvents
 import com.metrolist.shared.ui.localizedYouTubeRequestError
 import com.metrolist.shared.ui.melodia.LocalMelodiaDownloads
+import com.metrolist.shared.ui.melodia.MelodiaAction
 import com.metrolist.shared.ui.melodia.MelodiaAvatar
 import com.metrolist.shared.ui.melodia.MelodiaBottomBar
 import com.metrolist.shared.ui.melodia.MelodiaColorScheme
@@ -250,9 +259,11 @@ import com.metrolist.shared.ui.melodia.MelodiaIconButton
 import com.metrolist.shared.ui.melodia.MelodiaMiniPlayer
 import com.metrolist.shared.ui.melodia.MelodiaMiniPlayerHeight
 import com.metrolist.shared.ui.melodia.MelodiaPlayer
+import com.metrolist.shared.ui.melodia.MelodiaShell
 import com.metrolist.shared.ui.melodia.MelodiaTab
 import com.metrolist.shared.ui.melodia.MelodiaTitle
 import com.metrolist.shared.ui.melodia.melodiaBrowseTiles
+import com.metrolist.shared.ui.melodia.melodiaPageTransition
 import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
 import com.metrolist.shared.ui.menu.HiddenHomeItemsSnackbar
 import com.metrolist.shared.ui.menu.settingsPage
@@ -564,6 +575,8 @@ fun MobileApp(
             if (songs.isNotEmpty()) playbackController.playAtGeneration(generation, songs.first(), songs)
         }
     }
+    var drawerOpen by remember { mutableStateOf(false) }
+    var createOpen by remember { mutableStateOf(false) }
     var showAccountMenu by remember { mutableStateOf(false) }
 
     var menuItem by remember { mutableStateOf<MobileMenuSelection?>(null) }
@@ -903,7 +916,7 @@ fun MobileApp(
                     MelodiaAvatar(
                         imageUrl = authManager.accountThumbnail.takeIf { authManager.isLoggedIn },
                         description = stringResource(Res.string.account),
-                        onClick = { showAccountMenu = true },
+                        onClick = { drawerOpen = true },
                         modifier = Modifier.navigationPopupSource(),
                     )
                     if (showAccountMenu) {
@@ -936,6 +949,47 @@ fun MobileApp(
                     }
                 }
             }
+            NavigationBackHandler(enabled = drawerOpen || createOpen) {
+                drawerOpen = false
+                createOpen = false
+            }
+            MelodiaShell(
+                drawerOpen = drawerOpen,
+                onDrawerChange = { drawerOpen = it },
+                accountName = authManager.accountName.takeIf { authManager.isLoggedIn && it.isNotBlank() } ?: stringResource(Res.string.account),
+                accountHint = stringResource(Res.string.melodia_account_hint),
+                accountImageUrl = authManager.accountThumbnail.takeIf { authManager.isLoggedIn },
+                onAccount = {
+                    drawerOpen = false
+                    showAccountMenu = true
+                },
+                drawerActions =
+                    listOfNotNull(
+                        MelodiaAction(MetrolistIcons.Outlined.BarChart, stringResource(Res.string.statistics)) { open(MobileRoute.Statistics) },
+                        MelodiaAction(MetrolistIcons.Outlined.History, stringResource(Res.string.recently_played)) { open(MobileRoute.History) },
+                        MelodiaAction(
+                            MetrolistIcons.Filled.Groups,
+                            stringResource(Res.string.listen_together),
+                        ) { open(MobileRoute.ListenTogether()) }.takeIf { Settings.shared.listenTogetherEnabled },
+                        MelodiaAction(MetrolistIcons.Filled.Settings, stringResource(Res.string.settings)) { open(MobileRoute.Settings()) },
+                    ),
+                createOpen = createOpen,
+                onCreateChange = { createOpen = it },
+                createActions =
+                    listOfNotNull(
+                        MelodiaAction(
+                            MetrolistIcons.Filled.MusicNote,
+                            stringResource(Res.string.new_playlist),
+                            stringResource(Res.string.melodia_playlist_hint),
+                            onClick = playlistWorkflow::showCreate,
+                        ),
+                        MelodiaAction(
+                            MetrolistIcons.Filled.Groups,
+                            stringResource(Res.string.listen_together),
+                            stringResource(Res.string.melodia_together_hint),
+                        ) { open(MobileRoute.ListenTogether()) }.takeIf { Settings.shared.listenTogetherEnabled },
+                    ),
+            ) {
             AdaptiveNavigationScaffold(
                 layout = adaptiveLayout,
                 items = navigationItems,
@@ -951,8 +1005,18 @@ fun MobileApp(
                 customBottomBar = {
                     MelodiaBottomBar(
                         navigationItems.map { item ->
-                            MelodiaTab(item.label, item.icon, item.selectedIcon, item.key == selectedTab) { selectTab(item.key) }
-                        },
+                            MelodiaTab(item.label, item.icon, item.selectedIcon, item.key == selectedTab) {
+                                createOpen = false
+                                selectTab(item.key)
+                            }
+                        } +
+                            MelodiaTab(
+                                stringResource(Res.string.melodia_create),
+                                MetrolistIcons.Filled.Add,
+                                MetrolistIcons.Filled.Add,
+                                selected = false,
+                                expanded = createOpen,
+                            ) { createOpen = !createOpen },
                     )
                 },
             ) {
@@ -973,53 +1037,6 @@ fun MobileApp(
                     // The floating bar already reserves the bottom system inset.
                     modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = floatingContentInset)),
                     containerColor = MaterialTheme.colorScheme.surface,
-                    topBar = {
-                        if (routeStack.isEmpty()) {
-                            Column(Modifier.background(MaterialTheme.colorScheme.surface).windowInsetsPadding(WindowInsets.statusBars)) {
-                                when (selectedTab) {
-                                    MobileRoute.Home -> {
-                                        MelodiaHomeHeader(
-                                            avatar = accountAvatar,
-                                            chips = homeState.chips,
-                                            selectedChip = homeState.selectedChip,
-                                            allLabel = stringResource(Res.string.melodia_all),
-                                            chipLabel = { it.title },
-                                            onChip = { homeViewModel.toggleChip(if (it == homeState.selectedChip) null else it) },
-                                        )
-                                        if (!playbackNetworkState.connected) {
-                                            Text(
-                                                stringResource(Res.string.offline_mode),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 16.dp),
-                                            )
-                                        }
-                                    }
-
-                                    MobileRoute.Library -> {
-                                        MelodiaTitle(stringResource(Res.string.melodia_your_library), accountAvatar) {
-                                            MelodiaIconButton(
-                                                MetrolistIcons.Filled.Add,
-                                                stringResource(Res.string.new_playlist),
-                                                onClick = playlistWorkflow::showCreate,
-                                                iconSize = 28.dp,
-                                            )
-                                        }
-                                    }
-
-                                    MobileRoute.Search -> {
-                                        if (!searchState.isQuerySubmitted && searchState.query.isEmpty()) {
-                                            MelodiaTitle(stringResource(Res.string.search), accountAvatar)
-                                        }
-                                    }
-
-                                    else -> {
-                                        MelodiaTitle(stringResource(Res.string.mysterious_fourth_tab), accountAvatar)
-                                    }
-                                }
-                            }
-                        }
-                    },
                     bottomBar = {
                         // The floating bar's height sits under the mini player slot; lists scroll behind both.
                         if (playbackState.currentSong == null || currentRoute == MobileRoute.Wrapped) {
@@ -1071,10 +1088,59 @@ fun MobileApp(
                         back()
                     }
 
+                    // O cabeçalho faz parte da página, para viajar com ela.
+                    @Composable
+                    fun TabHeader(tab: MobileRoute) {
+                        Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                            when (tab) {
+                                    MobileRoute.Home -> {
+                                        MelodiaHomeHeader(
+                                            avatar = accountAvatar,
+                                            chips = homeState.chips,
+                                            selectedChip = homeState.selectedChip,
+                                            allLabel = stringResource(Res.string.melodia_all),
+                                            chipLabel = { it.title },
+                                            onChip = { homeViewModel.toggleChip(if (it == homeState.selectedChip) null else it) },
+                                        )
+                                        if (!playbackNetworkState.connected) {
+                                            Text(
+                                                stringResource(Res.string.offline_mode),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.padding(horizontal = 16.dp),
+                                            )
+                                        }
+                                    }
+
+                                    MobileRoute.Library -> {
+                                        MelodiaTitle(stringResource(Res.string.melodia_your_library), accountAvatar) {
+                                            MelodiaIconButton(
+                                                MetrolistIcons.Filled.Add,
+                                                stringResource(Res.string.new_playlist),
+                                                onClick = playlistWorkflow::showCreate,
+                                                iconSize = 28.dp,
+                                            )
+                                        }
+                                    }
+
+                                    MobileRoute.Search -> {
+                                        if (!searchState.isQuerySubmitted && searchState.query.isEmpty()) {
+                                            MelodiaTitle(stringResource(Res.string.search), accountAvatar)
+                                        }
+                                    }
+
+                                    else -> {
+                                        MelodiaTitle(stringResource(Res.string.mysterious_fourth_tab), accountAvatar)
+                                    }
+                                }
+                        }
+                    }
+
                     @Composable
                     fun RenderRoute(
                         route: MobileRoute,
                         entry: MobileRouteEntry?,
+                        routePadding: PaddingValues,
                     ) {
                         DisposableEffect(detailStates, entry) {
                             entry?.let(detailStates::attach)
@@ -1839,9 +1905,15 @@ fun MobileApp(
                         }
                     }
 
+                    // Depois de arrastar para voltar, a página já saiu com o dedo: não se repete a animação.
+                    var swipedBack by remember { mutableStateOf(false) }
+                    LaunchedEffect(routeStack.size) { swipedBack = false }
                     SwipeBackLayout(
                         enabled = routeStack.isNotEmpty(),
-                        onBack = ::back,
+                        onBack = {
+                            swipedBack = true
+                            back()
+                        },
                         previousContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) },
                     ) {
                         val navigationMotion = rememberNavigationMotion()
@@ -1851,12 +1923,39 @@ fun MobileApp(
                                 contentKey = { target ->
                                     target.second?.saveableStateKey(target.third) ?: "tab:${target.third}"
                                 },
-                                transitionSpec = { navigationMotion.transition() },
+                                transitionSpec = {
+                                    melodiaPageTransition(initialState.first, targetState.first, navigationMotion.enabled && !swipedBack)
+                                },
                                 label = "mobileNavigation",
                             ) { (_, entry, route) ->
                                 NavigationDestination(route.motionScreen, this) {
                                     val stateKey = entry?.saveableStateKey(route) ?: "tab:$route"
-                                    routeStateHolder.SaveableStateProvider(stateKey) { RenderRoute(route, entry) }
+                                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                                        routeStateHolder.SaveableStateProvider(stateKey) {
+                                            if (entry == null) {
+                                                Column {
+                                                    TabHeader(route)
+                                                    Box(Modifier.weight(1f)) {
+                                                        RenderRoute(route, null, PaddingValues(bottom = routePadding.calculateBottomPadding()))
+                                                    }
+                                                }
+                                            } else {
+                                                RenderRoute(route, entry, routePadding)
+                                            }
+                                        }
+                                        // As listas desvanecem-se antes de chegarem ao mini-leitor.
+                                        if (playbackState.currentSong != null && route != MobileRoute.Wrapped) {
+                                            val fade = MaterialTheme.colorScheme.surface
+                                            Spacer(
+                                                Modifier
+                                                    .align(Alignment.BottomCenter)
+                                                    .padding(bottom = routePadding.calculateBottomPadding())
+                                                    .fillMaxWidth()
+                                                    .height(playerContentPadding + 28.dp)
+                                                    .background(Brush.verticalGradient(0f to fade.copy(alpha = 0f), 0.6f to fade.copy(alpha = 0.92f), 1f to fade)),
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -2223,6 +2322,7 @@ fun MobileApp(
                         }
                     }
                 }
+            }
             }
         }
     }

@@ -5,11 +5,19 @@
 
 package com.metrolist.shared.ui.melodia
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -40,16 +48,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -70,7 +88,10 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.displayNames
+import com.metrolist.shared.ui.components.NowPlayingBars
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.haptics.HapticEvent
+import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.viewmodels.HomeViewModel.Genre
@@ -128,17 +149,19 @@ fun MelodiaChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val background by animateColorAsState(if (selected) MelodiaColors.Accent else MelodiaColors.Raised, tween(180))
+    val content by animateColorAsState(if (selected) Color.Black else Color.White, tween(180))
     Box(
         modifier
             .height(32.dp)
+            .pressable(pressedScale = 0.94f, onClick = onClick)
             .clip(CircleShape)
-            .background(if (selected) MelodiaColors.Accent else MelodiaColors.Raised)
-            .clickable(role = Role.Button, onClick = onClick)
+            .background(background)
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (selected) Color.Black else Color.White, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1)
+        Text(text, color = content, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1)
     }
 }
 
@@ -169,7 +192,7 @@ fun <T> MelodiaHomeHeader(
     onChip: (T) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().height(56.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Modifier.fillMaxWidth().height(52.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -196,13 +219,13 @@ fun MelodiaQuickGrid(
                     Row(
                         Modifier
                             .weight(1f)
-                            .height(56.dp)
+                            .height(48.dp)
                             .pressable(onLongClick = { onLongClick(item) }) { onClick(item) }
                             .clip(RoundedCornerShape(4.dp))
                             .background(MelodiaColors.Raised),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AsyncImage(url = item.cover, modifier = Modifier.size(56.dp))
+                        AsyncImage(url = item.cover, modifier = Modifier.size(48.dp))
                         Text(
                             item.title,
                             color = if (item.id == currentSongId) MelodiaColors.Accent else Color.White,
@@ -345,6 +368,8 @@ data class MelodiaTab(
     val icon: ImageVector,
     val selectedIcon: ImageVector,
     val selected: Boolean,
+    /** O «+» roda e torna-se «×» enquanto a janela dele está aberta. */
+    val expanded: Boolean = false,
     val onClick: () -> Unit,
 )
 
@@ -372,8 +397,30 @@ fun MelodiaBottomBar(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                val color = if (tab.selected) Color.White else MelodiaColors.Muted
-                Icon(if (tab.selected) tab.selectedIcon else tab.icon, null, tint = color, modifier = Modifier.size(26.dp))
+                val open by animateFloatAsState(if (tab.expanded) 1f else 0f, tween(220))
+                val color by animateColorAsState(if (tab.selected) Color.White else MelodiaColors.Muted, tween(150))
+                val pop = remember { Animatable(1f) }
+                var wasSelected by remember { mutableStateOf(tab.selected) }
+                LaunchedEffect(tab.selected) {
+                    if (tab.selected && !wasSelected) {
+                        pop.snapTo(0.82f)
+                        pop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 700f))
+                    }
+                    wasSelected = tab.selected
+                }
+                Icon(
+                    if (tab.selected) tab.selectedIcon else tab.icon,
+                    null,
+                    tint = lerp(color, Color.Black, open),
+                    modifier =
+                        Modifier
+                            .size(26.dp)
+                            .graphicsLayer {
+                                scaleX = pop.value
+                                scaleY = pop.value
+                                rotationZ = 45f * open
+                            }.drawBehind { if (open > 0f) drawCircle(Color.White, size.minDimension * 0.66f * open) },
+                )
                 Spacer(Modifier.height(3.dp))
                 Text(tab.label, color = color, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1)
             }
@@ -392,16 +439,16 @@ fun MelodiaPlayButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val haptics = rememberMetrolistHaptics()
+    val press = {
+        haptics.perform(HapticEvent.PRESS)
+        onClick()
+    }
     Box(
-        modifier.size(size).pressable(enabled = enabled, pressedScale = 0.92f, onClick = onClick).clip(CircleShape).background(background),
+        modifier.size(size).pressable(enabled = enabled, pressedScale = 0.92f, onClick = press).clip(CircleShape).background(background),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            if (isPlaying) MetrolistIcons.Rounded.Pause else MetrolistIcons.Rounded.PlayArrow,
-            description,
-            tint = Color.Black,
-            modifier = Modifier.size(size * 0.58f),
-        )
+        PlayPauseIcon(isPlaying, description, Color.Black, size * 0.58f)
     }
 }
 
@@ -465,20 +512,99 @@ fun MelodiaCollectionActions(
     Row(Modifier.fillMaxWidth().offset(x = (-8).dp), verticalAlignment = Alignment.CenterVertically) {
         if (onFavorite != null) LikeButton(isFavorite, onFavorite, size = 24.dp)
         if (downloads != null && songs.isNotEmpty()) {
-            val done = songs.all { it.id in downloads.ids }
-            MelodiaIconButton(
-                if (done) SongStatusIcons.Downloaded else MetrolistIcons.Outlined.Download,
-                stringResource(if (done) Res.string.downloaded else Res.string.action_download),
-                onClick = { downloads.download(songs) },
-                tint = if (done) MelodiaColors.Accent else MelodiaColors.Muted,
-                iconSize = 26.dp,
-            )
+            DownloadButton(songs, downloads)
         }
         Spacer(Modifier.weight(1f))
         if (showPlayback) {
             MelodiaIconButton(MetrolistIcons.Rounded.Shuffle, shuffleLabel, onShuffle, tint = MelodiaColors.Muted, iconSize = 26.dp)
             Spacer(Modifier.width(8.dp))
-            MelodiaPlayButton(false, playLabel, onPlay, size = 52.dp, background = MelodiaColors.Accent, modifier = Modifier.offset(x = 8.dp))
+            if (LocalMelodiaPlayDocked.current) {
+                Spacer(Modifier.size(52.dp))
+            } else {
+                MelodiaPlayButton(false, playLabel, onPlay, size = 52.dp, background = MelodiaColors.Accent, modifier = Modifier.offset(x = 8.dp))
+            }
+        }
+    }
+}
+
+/** Descarregar: um anel verde enche-se com as músicas que já chegaram e acaba num visto que salta. */
+@Composable
+private fun DownloadButton(
+    songs: List<SongItem>,
+    downloads: MelodiaDownloads,
+) {
+    val ids = remember(songs) { songs.map { it.id } }
+    val ready = ids.count { it in downloads.ids }
+    val done = ready == ids.size
+    var requested by remember(ids.firstOrNull()) { mutableStateOf(false) }
+    val haptics = rememberMetrolistHaptics()
+    val progress by animateFloatAsState(if (ids.isEmpty()) 0f else ready.toFloat() / ids.size, tween(350))
+    val pop = remember { Animatable(1f) }
+    LaunchedEffect(done) {
+        if (done && requested) {
+            requested = false
+            haptics.perform(HapticEvent.CONFIRM)
+            pop.snapTo(0.6f)
+            pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 500f))
+        }
+    }
+    Box(contentAlignment = Alignment.Center) {
+        if (requested) {
+            Canvas(Modifier.size(34.dp)) {
+                val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round)
+                drawCircle(Color.White.copy(alpha = 0.2f), style = stroke)
+                drawArc(MelodiaColors.Accent, -90f, 360f * progress, useCenter = false, style = stroke)
+            }
+        }
+        MelodiaIconButton(
+            if (done) SongStatusIcons.Downloaded else MetrolistIcons.Outlined.Download,
+            stringResource(if (done) Res.string.downloaded else Res.string.action_download),
+            onClick = {
+                if (!done) {
+                    requested = true
+                    haptics.perform(HapticEvent.PRESS)
+                }
+                downloads.download(songs)
+            },
+            modifier =
+                Modifier.graphicsLayer {
+                    scaleX = pop.value
+                    scaleY = pop.value
+                },
+            tint = if (done) MelodiaColors.Accent else MelodiaColors.Muted,
+            iconSize = if (requested) 20.dp else 26.dp,
+        )
+    }
+}
+
+/** Barras verdes antes do título da música que está a tocar; paradas quando está em pausa. */
+@Composable
+fun PlayingMark(
+    isCurrent: Boolean,
+    isPlaying: Boolean,
+) {
+    AnimatedVisibility(
+        isCurrent,
+        enter = expandHorizontally(tween(220)) + fadeIn(tween(220)),
+        exit = shrinkHorizontally(tween(160)) + fadeOut(tween(100)),
+    ) {
+        Box(Modifier.padding(end = 6.dp).size(14.dp)) {
+            if (isPlaying) {
+                NowPlayingBars(true, MelodiaColors.Accent, Modifier.size(14.dp))
+            } else {
+                Canvas(Modifier.fillMaxSize()) {
+                    val bar = size.width * 0.2f
+                    val gap = (size.width - bar * 3) / 4
+                    listOf(0.35f, 0.6f, 0.25f).forEachIndexed { i, h ->
+                        drawRoundRect(
+                            MelodiaColors.Accent,
+                            Offset(gap + i * (bar + gap), size.height * (1 - h)),
+                            Size(bar, size.height * h),
+                            CornerRadius(bar / 2),
+                        )
+                    }
+                }
+            }
         }
     }
 }

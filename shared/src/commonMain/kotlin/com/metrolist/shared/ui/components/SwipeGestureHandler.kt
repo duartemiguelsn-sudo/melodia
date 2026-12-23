@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.add_to_queue
+import com.metrolist.shared.generated.resources.melodia_added_queue
 import com.metrolist.shared.generated.resources.play_next
 import com.metrolist.shared.generated.resources.remove_from_playlist
 import com.metrolist.shared.model.SongItem
@@ -25,6 +26,8 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaSwipeRow
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.theme.ComponentShapes
 import me.saket.swipe.SwipeAction
@@ -131,6 +134,19 @@ fun SongSwipeActions(
 ) {
     val playback = LocalPlaybackController.current
     val removeFromPlaylist = onRemoveFromPlaylist.takeIf { Settings.shared.swipeToRemoveSong }
+    if (!LocalUseDesktopUi.current) {
+        val added = stringResource(Res.string.melodia_added_queue)
+        MelodiaSwipeRow(
+            enabled = enabled && !song.isUnavailable,
+            onQueue = {
+                playback.addToQueue(listOf(song))
+                onFeedback(added)
+            },
+            onRemove = removeFromPlaylist,
+            content = content,
+        )
+        return
+    }
     SwipeGestureHandler(
         onSwipeLeft = { if (removeFromPlaylist != null) removeFromPlaylist() else playback.addToQueue(listOf(song)) },
         onSwipeRight = { playback.playNext(listOf(song)) },
