@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.chip_content_description
 import com.metrolist.shared.ui.melodia.MelodiaFilterRow
+import com.metrolist.shared.ui.melodia.isMelodia
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.carouselScroll
@@ -167,8 +168,8 @@ fun ExpressiveFilterChip(
             ToggleButtonDefaults.colors(
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                checkedContainerColor = MaterialTheme.colorScheme.run { if (isMelodia) primary else primaryContainer },
+                checkedContentColor = MaterialTheme.colorScheme.run { if (isMelodia) onPrimary else onPrimaryContainer },
             ),
         contentPadding = ButtonDefaults.ExtraSmallContentPadding,
         modifier =

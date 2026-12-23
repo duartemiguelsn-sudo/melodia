@@ -20,10 +20,12 @@ App de música para iPhone, com uma disposição parecida à do Spotify, feita a
 
 ## Estado (23/12/2026)
 - Primeiro `.ipa` feito com sucesso (execução 51182657710, desenho antigo). A versão «leve» demora cerca de 1h10 no GitHub.
+- A primeira versão está instalada no iPhone e **toca com dados móveis** (confirmado pelo Duarte a 23/12).
+- Terceira volta ao desenho feita e vista no PC: letra Figtree, ícones Phosphor (`scripts/melodia_icones.py`, já corrido; licenças em `licenses/`), menus «⋮» numa só folha, definições e histórico sem caixas, estatísticas, «Ouvir em conjunto», capas das listas automáticas e capas nos mosaicos de géneros. As opções de tema, letra, separadores e estilo do leitor estão escondidas no telemóvel (`SettingsOrganization.kt`).
 - Segunda volta ao desenho feita e vista no PC: animações, deslizar para a fila, botão verde fixo, menu lateral, «Criar», página de artista.
 
 ## Falta
-1. Instalar no iPhone com o AltStore (a Apple obriga a renovar a cada 7 dias).
-2. Testar no iPhone: dados móveis (há uma queixa aberta no Metrolist), descarregar playlist e ver o anel verde encher, ecrã bloqueado, transições, vibração, cor da capa até ao topo do ecrã.
-3. Desenho ainda do Metrolist: menus «⋮», definições e estatísticas. Ao voltar com o dedo, por baixo vê-se um fundo liso e não a página anterior.
-4. Correr o `ktlint` (formatação do código).
+1. Instalar no iPhone, por cima da primeira, a versão com o desenho novo. A Apple obriga a renovar a cada 7 dias (AltStore, «Refresh All»).
+2. Testar no iPhone: descarregar playlist e ver o anel verde encher, ecrã bloqueado, transições, vibração, cor da capa até ao topo do ecrã.
+3. Desenho ainda do Metrolist: página «Sobre», ícone da app, retrospetiva e equalizador. A página «Armazenamento» só existe no iPhone: falta vê-la lá. Ao voltar com o dedo, por baixo vê-se um fundo liso e não a página anterior.
+4. As páginas à parte (letras, canais) não foram todas vistas com o desenho novo.

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +57,10 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.bottom_sheet_pane_title
 import com.metrolist.shared.generated.resources.dismiss
 import com.metrolist.shared.generated.resources.expand
+import com.metrolist.shared.ui.melodia.MelodiaColors
+import com.metrolist.shared.ui.melodia.MelodiaSheetHandle
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
@@ -73,12 +77,20 @@ fun ModalBottomSheet(
     isVisible: Boolean = true,
     sheetState: ModalSheetState = rememberModalSheetState(),
     sheetMaxWidth: Dp = BottomSheetDefaults.SheetMaxWidth,
-    shape: Shape = ComponentShapes.BottomSheetShape,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    shape: Shape =
+        if (LocalUseDesktopUi.current) {
+            ComponentShapes.BottomSheetShape
+        } else {
+            RoundedCornerShape(
+                topStart = 12.dp,
+                topEnd = 12.dp,
+            )
+        },
+    containerColor: Color = if (LocalUseDesktopUi.current) MaterialTheme.colorScheme.surfaceContainerLow else MelodiaColors.Card,
     contentColor: Color = contentColorFor(containerColor),
     tonalElevation: Dp = 0.dp,
-    scrimColor: Color = BottomSheetDefaults.ScrimColor,
-    dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
+    scrimColor: Color = if (LocalUseDesktopUi.current) BottomSheetDefaults.ScrimColor else Color.Black.copy(alpha = 0.6f),
+    dragHandle: @Composable (() -> Unit)? = { if (LocalUseDesktopUi.current) BottomSheetDefaults.DragHandle() else MelodiaSheetHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { WindowInsets.safeDrawing },
     properties: ModalBottomSheetProperties = ModalBottomSheetProperties(),
     gesturesEnabled: Boolean = true,

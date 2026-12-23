@@ -10,6 +10,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.window.DialogProperties
+import com.metrolist.shared.ui.melodia.MelodiaColors
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import androidx.compose.material3.AlertDialog as MaterialAlertDialog
 import androidx.compose.material3.BasicAlertDialog as MaterialBasicAlertDialog
@@ -43,7 +45,7 @@ fun AlertDialog(
     title: @Composable (() -> Unit)? = null,
     text: @Composable (() -> Unit)? = null,
     shape: Shape = AlertDialogDefaults.shape,
-    containerColor: Color = AlertDialogDefaults.containerColor,
+    containerColor: Color = if (LocalUseDesktopUi.current) AlertDialogDefaults.containerColor else MelodiaColors.Raised,
     iconContentColor: Color = AlertDialogDefaults.iconContentColor,
     titleContentColor: Color = AlertDialogDefaults.titleContentColor,
     textContentColor: Color = AlertDialogDefaults.textContentColor,

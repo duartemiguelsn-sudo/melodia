@@ -39,6 +39,7 @@ import com.metrolist.shared.generated.resources.wrapped_home_title
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.rememberArtworkShapeRotation
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.playback.LocalPlaybackController
 import com.metrolist.shared.ui.utils.toPolygonShape
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -116,14 +117,16 @@ private fun WrappedHomeCardContent(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .graphicsLayer { rotationZ = turn.value }
-                        .background(badge, MaterialShapes.SoftBurst.toPolygonShape()),
-                )
-                Text(year.takeLast(2), color = onBadge, style = MaterialTheme.typography.titleSmall)
+            if (LocalUseDesktopUi.current) {
+                Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .graphicsLayer { rotationZ = turn.value }
+                            .background(badge, MaterialShapes.SoftBurst.toPolygonShape()),
+                    )
+                    Text(year.takeLast(2), color = onBadge, style = MaterialTheme.typography.titleSmall)
+                }
             }
             Column(Modifier.weight(1f)) {
                 Text(
@@ -134,7 +137,7 @@ private fun WrappedHomeCardContent(
                 )
                 Text(stringResource(Res.string.wrapped_home_body), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
             }
-            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowForward, null)
+            Icon(MetrolistIcons.Outlined.ChevronRight, null, Modifier.size(20.dp))
         }
     }
 }

@@ -4,7 +4,13 @@ Referência: a app do Spotify no iPhone (disposição e gestos). Sem o logótipo
 
 - **Cores:** fundo `#121212`, blocos `#2A2A2A`, texto branco, secundário `#B3B3B3`. Verde `#1ED760` só para tocar e para o que está ativo. A cor da capa pinta o mini-leitor, o leitor e o topo das playlists.
 - **Cantos:** capas 4 dp, capa grande 8 dp, artistas em círculo.
-- **Texto:** letra do sistema (no iPhone, a San Francisco). Títulos de ecrã 24, de secção 22, linhas 13 a 16.
+- **Letra:** Figtree (licença livre), a mesma no PC e no iPhone. Títulos de ecrã 24, de secção 22, linhas 13 a 16. Títulos um pouco mais apertados.
+- **Ícones:** Phosphor (licença livre), traço para o normal e cheio só para o que está ativo. Três pontos na horizontal.
+- **Verde:** só no que toca, no que está ligado e no botão principal. Títulos de secção são brancos.
+- **Sem caixas dentro de caixas:** listas, definições e histórico são linhas lisas sobre o fundo; ao tocar, a linha clareia. Sem selos recortados, sem setas em todas as linhas, sem barra de scroll.
+- **Menus «⋮»:** uma folha de baixo com a capa e o nome em cima e uma só lista de linhas de 52 dp, da ação mais usada para a menos usada. Escolher entre opções e ordenar usa a mesma folha, com um visto verde na escolhida.
+- **Barra de cima:** 52 dp, título de 16 ao centro.
+- **Palavras:** «playlist», «Ir para o artista», tratar por «tu».
 - **Barra de baixo:** Início, Pesquisar, Biblioteca, sempre visível.
 
 ## Leis

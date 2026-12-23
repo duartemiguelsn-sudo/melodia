@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
@@ -155,7 +156,12 @@ import com.metrolist.shared.ui.components.isHiddenByAiLabel
 import com.metrolist.shared.ui.components.rememberScrollingFabState
 import com.metrolist.shared.ui.components.withStaticCorners
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaChip
+import com.metrolist.shared.ui.melodia.MelodiaIconButton
+import com.metrolist.shared.ui.melodia.headingColor
+import com.metrolist.shared.ui.melodia.pressable
 import com.metrolist.shared.ui.menu.artworkMenuActions
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.acceptsInput
 import com.metrolist.shared.ui.navigation.blockInput
@@ -346,7 +352,21 @@ fun StatisticsScreen(
                                 title = stringResource(Res.string.statistics),
                                 navigationIcon = { onNavigateBack?.let { BackButton(it) } },
                                 actions = {
-                                    if (showWrapped) {
+                                    if (!LocalUseDesktopUi.current) {
+                                        if (state.canExportStatistics()) {
+                                            MelodiaIconButton(MetrolistIcons.Outlined.Share, stringResource(Res.string.share), {
+                                                shareSnapshot =
+                                                    state.copy(
+                                                        dateRange =
+                                                            state.dateRange
+                                                                ?: state.period.calendarRange().takeIf {
+                                                                    state.mode ==
+                                                                        StatisticsPeriodMode.CALENDAR
+                                                                },
+                                                    )
+                                            })
+                                        }
+                                    } else if (showWrapped) {
                                         onOpenWrapped?.let { open ->
                                             FilledTonalButton(
                                                 onClick = open,
@@ -421,21 +441,23 @@ fun StatisticsScreen(
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
-                                            Button(
-                                                onClick = { onPlayTracks(true) },
-                                                enabled = !state.isLoading && state.errorMessage == null && visibleTracks.isNotEmpty(),
-                                                modifier =
-                                                    Modifier
-                                                        .fillMaxWidth()
-                                                        .height(ButtonDefaults.MediumContainerHeight)
-                                                        .tvFocusHighlight(CircleShape),
-                                                shapes = ButtonDefaults.shapes(),
-                                            ) {
-                                                Icon(MetrolistIcons.Rounded.Shuffle, null)
-                                                Spacer(Modifier.width(8.dp))
-                                                Text(stringResource(Res.string.shuffle), style = MaterialTheme.typography.titleMedium)
+                                            if (LocalUseDesktopUi.current) {
+                                                Button(
+                                                    onClick = { onPlayTracks(true) },
+                                                    enabled = !state.isLoading && state.errorMessage == null && visibleTracks.isNotEmpty(),
+                                                    modifier =
+                                                        Modifier
+                                                            .fillMaxWidth()
+                                                            .height(ButtonDefaults.MediumContainerHeight)
+                                                            .tvFocusHighlight(CircleShape),
+                                                    shapes = ButtonDefaults.shapes(),
+                                                ) {
+                                                    Icon(MetrolistIcons.Rounded.Shuffle, null)
+                                                    Spacer(Modifier.width(8.dp))
+                                                    Text(stringResource(Res.string.shuffle), style = MaterialTheme.typography.titleMedium)
+                                                }
                                             }
-                                            HorizontalDivider(Modifier.padding(top = 8.dp))
+                                            if (LocalUseDesktopUi.current) HorizontalDivider(Modifier.padding(top = 8.dp))
                                         }
                                     }
                                     item { PeriodButtons(state, onPeriodSelected, onModeSelected, onDateRangeSelected) }
@@ -491,7 +513,7 @@ fun StatisticsScreen(
                         val fabState = rememberScrollingFabState(listState)
                         val shareLabel = stringResource(Res.string.share)
                         AnimatedVisibility(
-                            visible = state.canExportStatistics(),
+                            visible = state.canExportStatistics() && LocalUseDesktopUi.current,
                             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottomContentPadding + 16.dp),
                         ) {
                             ExtendedFloatingActionButton(
@@ -570,61 +592,69 @@ private fun PeriodButtons(
                 .carouselScroll(scrollState)
                 .horizontalScroll(scrollState)
                 .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box {
-            ExpressiveFilterChip(selected = false, onClick = { expanded = true }, label = {
-                Text(
-                    stringResource(
-                        if (state.dateRange !=
-                            null
-                        ) {
-                            Res.string.statistics_custom_dates
-                        } else if (state.mode ==
-                            StatisticsPeriodMode.CALENDAR
-                        ) {
-                            Res.string.statistics_calendar_mode
-                        } else {
-                            Res.string.statistics_continuous_mode
-                        },
-                    ),
-                )
-                Icon(MetrolistIcons.Outlined.KeyboardArrowDown, null)
-            })
-            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                StatisticsPeriodMode.entries.forEach { mode ->
-                    DropdownMenuItem(
-                        modifier = Modifier.tvFocusHighlight(RoundedCornerShape(4.dp)),
-                        text = {
-                            Text(
-                                stringResource(
-                                    if (mode ==
-                                        StatisticsPeriodMode.CALENDAR
-                                    ) {
-                                        Res.string.statistics_calendar_mode
-                                    } else {
-                                        Res.string.statistics_continuous_mode
-                                    },
-                                ),
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onModeSelected(mode)
-                        },
+        if (LocalUseDesktopUi.current) {
+            Box {
+                ExpressiveFilterChip(selected = false, onClick = { expanded = true }, label = {
+                    Text(
+                        stringResource(
+                            if (state.dateRange !=
+                                null
+                            ) {
+                                Res.string.statistics_custom_dates
+                            } else if (state.mode ==
+                                StatisticsPeriodMode.CALENDAR
+                            ) {
+                                Res.string.statistics_calendar_mode
+                            } else {
+                                Res.string.statistics_continuous_mode
+                            },
+                        ),
                     )
-                }
-                DropdownMenuItem(modifier = Modifier.tvFocusHighlight(RoundedCornerShape(4.dp)), text = {
-                    Text(stringResource(Res.string.statistics_choose_dates))
-                }, onClick = {
-                    expanded = false
-                    showDates =
-                        true
+                    Icon(MetrolistIcons.Outlined.KeyboardArrowDown, null)
                 })
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    StatisticsPeriodMode.entries.forEach { mode ->
+                        DropdownMenuItem(
+                            modifier = Modifier.tvFocusHighlight(RoundedCornerShape(4.dp)),
+                            text = {
+                                Text(
+                                    stringResource(
+                                        if (mode ==
+                                            StatisticsPeriodMode.CALENDAR
+                                        ) {
+                                            Res.string.statistics_calendar_mode
+                                        } else {
+                                            Res.string.statistics_continuous_mode
+                                        },
+                                    ),
+                                )
+                            },
+                            onClick = {
+                                expanded = false
+                                onModeSelected(mode)
+                            },
+                        )
+                    }
+                    DropdownMenuItem(modifier = Modifier.tvFocusHighlight(RoundedCornerShape(4.dp)), text = {
+                        Text(stringResource(Res.string.statistics_choose_dates))
+                    }, onClick = {
+                        expanded = false
+                        showDates =
+                            true
+                    })
+                }
             }
         }
         val labels = StatisticsPeriod.entries.map { periodLabel(it) }
+        if (!LocalUseDesktopUi.current) {
+            StatisticsPeriod.entries.forEachIndexed { index, period ->
+                MelodiaChip(labels[index], state.dateRange == null && state.period == period, onClick = { onSelected(period) })
+            }
+            return@Row
+        }
         ButtonGroup(
             overflowIndicator = { ButtonGroupDefaults.OverflowIndicator(it) },
             modifier = Modifier.selectableGroup(),
@@ -667,8 +697,8 @@ private fun StatisticsCard(
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.run { if (LocalUseDesktopUi.current) headlineMedium else titleLarge },
+            color = MaterialTheme.colorScheme.headingColor,
             modifier =
                 Modifier
                     .semantics {
@@ -735,7 +765,7 @@ private fun SummaryCard(
         Column(Modifier.padding(14.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -975,14 +1005,16 @@ internal fun statisticsArtworkShape(
     item: StatisticsItem,
     index: Int,
 ): Shape =
-    if (item.circularArtwork) {
+    if (item.circularArtwork && !LocalUseDesktopUi.current) {
+        CircleShape
+    } else if (item.circularArtwork) {
         when (index % 3) {
             0 -> MaterialShapes.Cookie9Sided
             1 -> MaterialShapes.Circle
             else -> MaterialShapes.Cookie12Sided
         }.toPolygonShape()
     } else {
-        RoundedCornerShape(CarouselItemCornerRadius)
+        RoundedCornerShape(if (LocalUseDesktopUi.current) CarouselItemCornerRadius else 4.dp)
     }
 
 @Composable
@@ -1012,11 +1044,20 @@ private fun StatisticsCarousel(
                     Modifier.weight(1f).semantics {
                         heading()
                     },
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.run { if (LocalUseDesktopUi.current) headlineMedium else titleLarge },
+                color = MaterialTheme.colorScheme.headingColor,
             )
-            FilledIconButton(onClick = onOpenDetail, shapes = IconButtonDefaults.shapes()) {
-                Icon(MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.see_all))
+            if (!LocalUseDesktopUi.current) {
+                Text(
+                    stringResource(Res.string.see_all),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.pressable(onClick = onOpenDetail).padding(vertical = 12.dp),
+                )
+            } else {
+                FilledIconButton(onClick = onOpenDetail, shapes = IconButtonDefaults.shapes()) {
+                    Icon(MetrolistIcons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(Res.string.see_all))
+                }
             }
         }
         if (items.isEmpty()) {
@@ -1040,6 +1081,37 @@ private fun StatisticsCarousel(
                     MaterialTheme.typography.bodySmall.lineHeight
                         .toDp()
                 }
+            if (!LocalUseDesktopUi.current) {
+                // Capas todas do mesmo tamanho: o carrossel do Android esmagava as do fim.
+                LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    itemsIndexed(items, key = { index, item -> "${item.id}_$index" }) { index, item ->
+                        if (item.id.startsWith("track:")) isHiddenByAiLabel(item.id.removePrefix("track:"))
+                        LaunchedEffect(item.id, artistLookupGeneration) { onItemVisible?.invoke(item) }
+                        Column(
+                            Modifier.width(124.dp).pressable(onLongClick = onItemMenu?.let { { it(item) } }) {
+                                if (item.isClickable) onItemClick(item)
+                            },
+                        ) {
+                            AsyncImage(item.thumbnailUrl, Modifier.fillMaxWidth().aspectRatio(1f).clip(statisticsArtworkShape(item, index)))
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                item.rankedTitle,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                item.subtitle,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                return@Column
+            }
             val carouselFling = rememberGalleryFlingBehavior(CarouselDefaults.multiBrowseFlingBehavior(carouselState))
             HorizontalMultiBrowseCarousel(
                 state = carouselState,

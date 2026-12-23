@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -56,6 +57,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -78,6 +80,8 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.LocalIsTv
 import com.metrolist.shared.ui.components.focusOutline
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.isMelodia
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.desktopArrowScroll
 import com.metrolist.shared.utils.containsNormalized
@@ -116,9 +120,9 @@ internal fun SettingsSearchField(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .height(if (LocalUseDesktopUi.current) 56.dp else 40.dp)
                 .focusOutline(CircleShape, focused = isFocused),
-        shape = CircleShape,
+        shape = if (LocalUseDesktopUi.current) CircleShape else RoundedCornerShape(6.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
     ) {
         Row(
@@ -251,8 +255,8 @@ internal fun SearchResultRow(
     Surface(
         onClick = { onResultSelected(result.page.id, result.item?.id) },
         modifier = Modifier.fillMaxWidth(),
-        shape = connectedShape(first, last, outer = 20.dp, inner = 5.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        shape = if (LocalUseDesktopUi.current) connectedShape(first, last, outer = 20.dp, inner = 5.dp) else RectangleShape,
+        color = MaterialTheme.colorScheme.run { if (isMelodia) Color.Transparent else surfaceContainer },
     ) {
         Row(
             modifier = Modifier.heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 16.dp),

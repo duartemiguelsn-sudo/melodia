@@ -32,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,8 +46,11 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.ui.components.DropdownMenuPopup
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaActionSheet
+import com.metrolist.shared.ui.melodia.MelodiaMenuRow
 import com.metrolist.shared.ui.menu.groupedMenuItemShapes
 import com.metrolist.shared.ui.menu.onSecondaryClick
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
 import org.jetbrains.compose.resources.stringResource
@@ -80,27 +85,32 @@ fun HistoryEntryRow(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
 
+    val phone = !LocalUseDesktopUi.current
     val shape =
-        when (groupPosition) {
-            HistoryEntryGroupPosition.SINGLE -> {
-                ComponentShapes.MenuGroupShape
-            }
+        if (phone) {
+            RectangleShape
+        } else {
+            when (groupPosition) {
+                HistoryEntryGroupPosition.SINGLE -> {
+                    ComponentShapes.MenuGroupShape
+                }
 
-            HistoryEntryGroupPosition.FIRST -> {
-                RoundedCornerShape(
-                    topStart = 20.dp,
-                    topEnd = 20.dp,
-                    bottomStart = 5.dp,
-                    bottomEnd = 5.dp,
-                )
-            }
+                HistoryEntryGroupPosition.FIRST -> {
+                    RoundedCornerShape(
+                        topStart = 20.dp,
+                        topEnd = 20.dp,
+                        bottomStart = 5.dp,
+                        bottomEnd = 5.dp,
+                    )
+                }
 
-            HistoryEntryGroupPosition.MIDDLE -> {
-                RoundedCornerShape(5.dp)
-            }
+                HistoryEntryGroupPosition.MIDDLE -> {
+                    RoundedCornerShape(5.dp)
+                }
 
-            HistoryEntryGroupPosition.LAST -> {
-                RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+                HistoryEntryGroupPosition.LAST -> {
+                    RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
+                }
             }
         }
 
@@ -121,17 +131,18 @@ fun HistoryEntryRow(
         color =
             when {
                 isSelected -> MaterialTheme.colorScheme.primaryContainer
+                phone -> Color.Transparent
                 isSelectMode -> MaterialTheme.colorScheme.surfaceContainerLow
                 else -> MaterialTheme.colorScheme.surfaceContainerHigh
             },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            modifier = if (phone) Modifier.padding(vertical = 6.dp) else Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
                 url = thumbnailUrl ?: "",
-                modifier = Modifier.size(56.dp).clip(ComponentShapes.SmallThumbnailShape),
+                modifier = Modifier.size(if (phone) 48.dp else 56.dp).clip(ComponentShapes.SmallThumbnailShape),
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -149,7 +160,7 @@ fun HistoryEntryRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (relativeTimeText != null) {
+                if (relativeTimeText != null && !phone) {
                     Text(
                         relativeTimeText,
                         style = MaterialTheme.typography.labelSmall,
@@ -175,62 +186,83 @@ fun HistoryEntryRow(
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    DropdownMenuPopup(
-                        expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
-                    ) {
-                        val menuItemCount = listOfNotNull(onEdit, onSongMenu).size + 1
-                        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
-                            if (onEdit != null) {
-                                DropdownMenuItem(
-                                    text = { Text(editText) },
-                                    shape = groupedMenuItemShapes(0, menuItemCount).shape,
-                                    onClick = {
-                                        menuExpanded = false
-                                        onEdit()
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            MetrolistIcons.Outlined.Edit,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    },
-                                )
-                            }
-                            if (onSongMenu != null) {
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(Res.string.more_options)) },
-                                    shape = groupedMenuItemShapes(if (onEdit == null) 0 else 1, menuItemCount).shape,
-                                    onClick = {
-                                        menuExpanded = false
-                                        onSongMenu()
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            MetrolistIcons.Outlined.MoreVert,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    },
-                                )
-                            }
-                            DropdownMenuItem(
-                                text = { Text(deleteText) },
-                                shape = groupedMenuItemShapes(menuItemCount - 1, menuItemCount).shape,
-                                onClick = {
+                    if (phone) {
+                        MelodiaActionSheet(menuExpanded, { menuExpanded = false }) {
+                            onSongMenu?.let {
+                                MelodiaMenuRow(stringResource(Res.string.more_options), icon = MetrolistIcons.Default.MusicNote, onClick = {
                                     menuExpanded = false
-                                    onDelete()
-                                },
-                                leadingIcon = {
-                                    Icon(
-                                        MetrolistIcons.Outlined.Delete,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(18.dp),
-                                        tint = MaterialTheme.colorScheme.error,
+                                    it()
+                                })
+                            }
+                            onEdit?.let {
+                                MelodiaMenuRow(editText, icon = MetrolistIcons.Outlined.Edit, onClick = {
+                                    menuExpanded = false
+                                    it()
+                                })
+                            }
+                            MelodiaMenuRow(deleteText, icon = MetrolistIcons.Outlined.Delete, onClick = {
+                                menuExpanded = false
+                                onDelete()
+                            })
+                        }
+                    } else {
+                        DropdownMenuPopup(
+                            expanded = menuExpanded,
+                            onDismissRequest = { menuExpanded = false },
+                        ) {
+                            val menuItemCount = listOfNotNull(onEdit, onSongMenu).size + 1
+                            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {
+                                if (onEdit != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(editText) },
+                                        shape = groupedMenuItemShapes(0, menuItemCount).shape,
+                                        onClick = {
+                                            menuExpanded = false
+                                            onEdit()
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                MetrolistIcons.Outlined.Edit,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        },
                                     )
-                                },
-                            )
+                                }
+                                if (onSongMenu != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(Res.string.more_options)) },
+                                        shape = groupedMenuItemShapes(if (onEdit == null) 0 else 1, menuItemCount).shape,
+                                        onClick = {
+                                            menuExpanded = false
+                                            onSongMenu()
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                MetrolistIcons.Outlined.MoreVert,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        },
+                                    )
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(deleteText) },
+                                    shape = groupedMenuItemShapes(menuItemCount - 1, menuItemCount).shape,
+                                    onClick = {
+                                        menuExpanded = false
+                                        onDelete()
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            MetrolistIcons.Outlined.Delete,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(18.dp),
+                                            tint = MaterialTheme.colorScheme.error,
+                                        )
+                                    },
+                                )
+                            }
                         }
                     }
                 }

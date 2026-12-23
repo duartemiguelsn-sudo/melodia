@@ -877,7 +877,14 @@ private fun LibraryHeader(
             Row(Modifier.fillMaxWidth().height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.trackPressPosition { sortMenuOffset = it.round() }) {
                     Row(Modifier.pressable { sortExpanded = true }.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(MetrolistIcons.Outlined.KeyboardArrowDown, null, Modifier.size(18.dp).graphicsLayer { rotationZ = if (ascending) 180f else 0f })
+                        Icon(
+                            MetrolistIcons.Outlined.KeyboardArrowDown,
+                            null,
+                            Modifier.size(18.dp).graphicsLayer {
+                                rotationZ =
+                                    if (ascending) 180f else 0f
+                            },
+                        )
                         Spacer(Modifier.width(4.dp))
                         Text(text.sortLabels.getValue(sortType), style = MaterialTheme.typography.labelLarge, maxLines = 1)
                     }

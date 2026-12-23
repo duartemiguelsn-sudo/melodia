@@ -6,14 +6,19 @@
 package com.metrolist.shared.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.ButtonDefaults
@@ -39,12 +44,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
+import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.clear_search
 import com.metrolist.shared.generated.resources.playlist_direction_ascending
@@ -52,8 +61,13 @@ import com.metrolist.shared.generated.resources.playlist_direction_descending
 import com.metrolist.shared.model.HistorySortMode
 import com.metrolist.shared.model.SortDirection
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaChoiceSheet
+import com.metrolist.shared.ui.melodia.MelodiaColors
+import com.metrolist.shared.ui.melodia.MelodiaIconButton
+import com.metrolist.shared.ui.melodia.pressable
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.theme.MdSpacing
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
@@ -109,6 +123,51 @@ fun HistoryFilterBar(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(MdSpacing.xs),
     ) {
+        if (!LocalUseDesktopUi.current) {
+            // Uma pesquisa baixa e a ordenação numa linha de texto, como na biblioteca.
+            if (showSearch) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(
+                            40.dp,
+                        ).clip(RoundedCornerShape(6.dp))
+                        .background(MelodiaColors.Raised)
+                        .padding(start = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(MetrolistIcons.Default.Search, null, tint = MelodiaColors.Muted, modifier = Modifier.size(20.dp))
+                    Box(Modifier.weight(1f).padding(horizontal = 10.dp), contentAlignment = Alignment.CenterStart) {
+                        if (query.isEmpty()) Text(text.searchLabel, color = MelodiaColors.Muted, fontSize = 15.sp)
+                        BasicTextField(
+                            textFieldState,
+                            Modifier.fillMaxWidth(),
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White, fontSize = 15.sp),
+                            cursorBrush = SolidColor(MelodiaColors.Accent),
+                            onKeyboardAction = { focusManager.clearFocus() },
+                        )
+                    }
+                    if (query.isNotEmpty()) {
+                        MelodiaIconButton(MetrolistIcons.Default.Clear, stringResource(Res.string.clear_search), {
+                            onQueryChange("")
+                        }, iconSize = 18.dp)
+                    }
+                }
+            }
+            Row(
+                Modifier.pressable { sortExpanded = true }.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(MetrolistIcons.Outlined.KeyboardArrowDown, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Text(text.sortLabels.getValue(sort), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (sortExpanded) {
+                MelodiaChoiceSheet(HistorySortMode.entries, sort, { text.sortLabels.getValue(it) }, onSortChange, { sortExpanded = false })
+            }
+            return@Column
+        }
         if (showSearch) {
             Surface(
                 shape = SearchBarDefaults.inputFieldShape,

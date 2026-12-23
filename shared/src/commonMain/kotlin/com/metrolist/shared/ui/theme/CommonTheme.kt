@@ -34,6 +34,7 @@ import com.materialkolor.score.Score
 import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.settings.ThemePaletteStyle
 import com.metrolist.shared.ui.haptics.MetrolistHapticsProvider
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.settings.IosAppearanceProvider
 import com.metrolist.shared.utils.Logger
 import com.metrolist.shared.utils.artworkColors
@@ -107,6 +108,7 @@ fun MetrolistTheme(
             }
         }
 
+    phoneCovers = !LocalUseDesktopUi.current
     val motionScheme = remember { MotionScheme.expressive() }
     val animatedColorScheme = animateColorScheme(colorScheme, motionScheme)
 
@@ -115,7 +117,7 @@ fun MetrolistTheme(
             MaterialExpressiveTheme(
                 colorScheme = animatedColorScheme,
                 typography = MetrolistTypography(),
-                shapes = MetrolistShapes,
+                shapes = if (LocalUseDesktopUi.current) MetrolistShapes else MelodiaShapes,
                 motionScheme = motionScheme,
                 content = { MetrolistHapticsProvider(content) },
             )

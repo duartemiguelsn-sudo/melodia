@@ -162,7 +162,13 @@ fun MelodiaPlayer(
                                 lineHeight = 28.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
-                                modifier = Modifier.pressableText(song.albumId?.let { { onNavigateToAlbum(it) } }).basicMarquee(initialDelayMillis = 2_500, repeatDelayMillis = 2_500),
+                                modifier =
+                                    Modifier
+                                        .pressableText(
+                                            song.albumId?.let {
+                                                { onNavigateToAlbum(it) }
+                                            },
+                                        ).basicMarquee(initialDelayMillis = 2_500, repeatDelayMillis = 2_500),
                             )
                             Text(
                                 song.artists.displayNames(),
@@ -259,7 +265,10 @@ fun MelodiaPlayer(
                         modifier = Modifier.weight(1f),
                     )
                     SeekBar(viewModel, ui.duration, song.id, Modifier.padding(horizontal = 24.dp))
-                    Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), Alignment.Center) { PlayPause(ui.isPlaying, isLoading, viewModel) }
+                    Box(
+                        Modifier.fillMaxWidth().padding(vertical = 10.dp),
+                        Alignment.Center,
+                    ) { PlayPause(ui.isPlaying, isLoading, viewModel) }
                 } else {
                     QueueScreen(
                         onClose = { panel = null },
@@ -314,7 +323,13 @@ private fun TopRow(
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             val source = queueTitle?.takeIf(String::isNotBlank) ?: album?.takeIf(String::isNotBlank)
             if (source != null) {
-                Text(stringResource(Res.string.melodia_playing_from), color = Color.White, fontSize = 10.sp, lineHeight = 14.sp, letterSpacing = 1.sp)
+                Text(
+                    stringResource(Res.string.melodia_playing_from),
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    lineHeight = 14.sp,
+                    letterSpacing = 1.sp,
+                )
             }
             Text(
                 source ?: stringResource(Res.string.now_playing),
@@ -440,7 +455,12 @@ private fun SeekBar(
                 },
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(clock(if (dragging) (dragFraction * durationMs).toLong() else position), color = clockColor, fontSize = 11.sp, lineHeight = 14.sp)
+            Text(
+                clock(if (dragging) (dragFraction * durationMs).toLong() else position),
+                color = clockColor,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+            )
             Text(clock(durationMs), color = clockColor, fontSize = 11.sp, lineHeight = 14.sp)
         }
     }
@@ -542,7 +562,13 @@ private fun ToggleIcon(
             enter = scaleIn(spring(dampingRatio = 0.5f, stiffness = 600f)),
             exit = scaleOut(tween(100)),
         ) {
-            Box(Modifier.padding(bottom = 3.dp).size(4.dp).clip(RoundedCornerShape(2.dp)).background(MelodiaColors.Accent))
+            Box(
+                Modifier
+                    .padding(bottom = 3.dp)
+                    .size(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(MelodiaColors.Accent),
+            )
         }
     }
 }
@@ -611,8 +637,24 @@ private fun PanelHeader(
     Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         MelodiaIconButton(MetrolistIcons.Rounded.KeyboardArrowDown, stringResource(Res.string.close), onClose, iconSize = 30.dp)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, color = Color.White, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-            Text(subtitle, color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                title,
+                color = Color.White,
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                subtitle,
+                color = Color.White.copy(alpha = 0.75f),
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Spacer(Modifier.size(44.dp))
     }

@@ -63,10 +63,10 @@ import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import com.metrolist.shared.ui.utils.settled
 import com.metrolist.shared.ui.utils.toPolygonShape
-import kotlin.math.ceil
-import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.ceil
+import kotlin.time.Duration.Companion.milliseconds
 
 internal const val OVERLAY_SCRIM_ALPHA = 0.6f
 

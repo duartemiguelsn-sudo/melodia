@@ -199,7 +199,7 @@ import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPageSource
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.widthBreakpoint
-import com.metrolist.shared.ui.theme.uiEnhanced
+import com.metrolist.shared.ui.theme.coverCorner
 import com.metrolist.shared.ui.utils.DragScrollableColumn
 import com.metrolist.shared.ui.utils.carouselScroll
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -790,7 +790,7 @@ private fun ArtistLoadingSections(
                     color = MaterialTheme.colorScheme.surfaceContainer,
                 ) {
                     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ArtistPlaceholderBlock(Modifier.size(imageSize), RoundedCornerShape(uiEnhanced(6.dp, 12.dp)))
+                        ArtistPlaceholderBlock(Modifier.size(imageSize), RoundedCornerShape(coverCorner(6.dp, 12.dp)))
                         Column(Modifier.height(imageSize).weight(1f)) {
                             ArtistPlaceholderText(
                                 if (isSpacious) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.titleLarge,
@@ -1010,8 +1010,22 @@ private fun ArtistHeader(
     val heroTitleStyle =
         MaterialTheme.typography.displayMedium.copy(
             fontWeight = FontWeight(850),
-            fontSize = if (phone) 46.sp else if (useCompactControls) 40.sp else 54.sp,
-            lineHeight = if (phone) 50.sp else if (useCompactControls) 44.sp else 58.sp,
+            fontSize =
+                if (phone) {
+                    46.sp
+                } else if (useCompactControls) {
+                    40.sp
+                } else {
+                    54.sp
+                },
+            lineHeight =
+                if (phone) {
+                    50.sp
+                } else if (useCompactControls) {
+                    44.sp
+                } else {
+                    58.sp
+                },
             letterSpacing = (-1).sp,
             shadow = textShadow,
         )
@@ -1407,10 +1421,29 @@ private fun RowScope.ArtistPhoneActions(
             SubscribeConfetti(subscribeSuccessCount, Modifier.matchParentSize())
         }
     }
-    MelodiaIconButton(MetrolistIcons.Outlined.Radio, stringResource(Res.string.radio), onMixClick, tint = MelodiaColors.Muted, enabled = enabled)
+    MelodiaIconButton(
+        MetrolistIcons.Outlined.Radio,
+        stringResource(Res.string.radio),
+        onMixClick,
+        tint = MelodiaColors.Muted,
+        enabled = enabled,
+    )
     Spacer(Modifier.weight(1f))
-    MelodiaIconButton(MetrolistIcons.Rounded.Shuffle, stringResource(Res.string.shuffle), onShuffleClick, tint = MelodiaColors.Muted, enabled = enabled)
-    MelodiaPlayButton(false, stringResource(Res.string.play), onPlayAllClick, size = 52.dp, background = MelodiaColors.Accent, enabled = enabled)
+    MelodiaIconButton(
+        MetrolistIcons.Rounded.Shuffle,
+        stringResource(Res.string.shuffle),
+        onShuffleClick,
+        tint = MelodiaColors.Muted,
+        enabled = enabled,
+    )
+    MelodiaPlayButton(
+        false,
+        stringResource(Res.string.play),
+        onPlayAllClick,
+        size = 52.dp,
+        background = MelodiaColors.Accent,
+        enabled = enabled,
+    )
 }
 
 @Composable
@@ -1657,7 +1690,7 @@ private fun ArtistSectionContent(
             ) {
                 AsyncImage(
                     release.thumbnail.orEmpty(),
-                    modifier = artworkSource.modifier(uiEnhanced(6.dp, 12.dp)).size(imageSize),
+                    modifier = artworkSource.modifier(coverCorner(6.dp, 12.dp)).size(imageSize),
                     contentScale = ContentScale.Crop,
                 )
                 Column(Modifier.height(imageSize).weight(1f)) {
@@ -1946,7 +1979,7 @@ private fun ArtistWideSpotlightSection(
                     ) {
                         AsyncImage(
                             latestRelease.thumbnail.orEmpty(),
-                            modifier = artworkSource.modifier(uiEnhanced(8.dp, 12.dp)).size(imageSize),
+                            modifier = artworkSource.modifier(coverCorner(8.dp, 12.dp)).size(imageSize),
                             contentScale = ContentScale.Crop,
                         )
                         Column(

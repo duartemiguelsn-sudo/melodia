@@ -28,7 +28,10 @@ import com.metrolist.shared.generated.resources.move_up
 import com.metrolist.shared.generated.resources.playlist_reorder
 import com.metrolist.shared.ui.components.DropdownMenuPopup
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaActionSheet
+import com.metrolist.shared.ui.melodia.MelodiaMenuRow
 import com.metrolist.shared.ui.menu.groupedMenuItemShapes
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import org.jetbrains.compose.resources.stringResource
 
@@ -63,6 +66,24 @@ internal fun ReorderMenu(
                 MetrolistIcons.Outlined.DragIndicator,
                 stringResource(Res.string.playlist_reorder),
             )
+        }
+        if (!LocalUseDesktopUi.current) {
+            MelodiaActionSheet(expanded, { expanded = false }) {
+                listOf(
+                    stringResource(Res.string.move_to_top) to onMoveToTop,
+                    stringResource(Res.string.move_up) to onMoveUp,
+                    stringResource(Res.string.move_down) to onMoveDown,
+                    stringResource(Res.string.move_to_bottom) to onMoveToBottom,
+                ).forEach { (label, move) ->
+                    if (move != null) {
+                        MelodiaMenuRow(label, onClick = {
+                            expanded = false
+                            move()
+                        })
+                    }
+                }
+            }
+            return@Box
         }
         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1)) {

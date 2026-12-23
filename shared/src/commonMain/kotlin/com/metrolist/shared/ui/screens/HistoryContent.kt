@@ -91,6 +91,7 @@ import com.metrolist.shared.generated.resources.n_selected
 import com.metrolist.shared.generated.resources.required
 import com.metrolist.shared.generated.resources.retry
 import com.metrolist.shared.generated.resources.save
+import com.metrolist.shared.generated.resources.search
 import com.metrolist.shared.generated.resources.search_history
 import com.metrolist.shared.generated.resources.sort_options
 import com.metrolist.shared.generated.resources.this_week
@@ -118,9 +119,11 @@ import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.isHiddenByAiLabel
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.headingColor
 import com.metrolist.shared.ui.menu.MediaMenuSheet
 import com.metrolist.shared.ui.menu.historySelectionMenuModel
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.navigation.widthBreakpoint
 import com.metrolist.shared.ui.selection.SelectionTopBar
@@ -335,7 +338,10 @@ fun HistoryContent(
                                 HistoryFilterBar(
                                     text =
                                         HistoryFilterBarText(
-                                            searchLabel = stringResource(Res.string.search_history),
+                                            searchLabel =
+                                                stringResource(
+                                                    if (LocalUseDesktopUi.current) Res.string.search_history else Res.string.search,
+                                                ),
                                             sortLabels =
                                                 HistorySortMode.entries.associateWith {
                                                     stringResource(
@@ -373,9 +379,12 @@ fun HistoryContent(
                                     item(key = "header_$header") {
                                         Text(
                                             header,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.primary,
+                                            style =
+                                                MaterialTheme.typography.run {
+                                                    if (LocalUseDesktopUi.current) labelLarge else titleLarge
+                                                },
+                                            fontWeight = if (LocalUseDesktopUi.current) FontWeight.SemiBold else FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.headingColor,
                                             modifier = Modifier.padding(top = MdSpacing.sm, bottom = MdSpacing.xxs),
                                         )
                                     }

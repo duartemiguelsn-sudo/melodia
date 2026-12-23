@@ -9,13 +9,13 @@ import com.metrolist.shared.api.YouTubeResponseParser.parseItem
 import com.metrolist.shared.api.YouTubeResponseParser.runText
 import com.metrolist.shared.api.YouTubeSearchParser.parseCardShelfItem
 import com.metrolist.shared.api.YouTubeSearchParser.parseSearchResponse
+import com.metrolist.shared.api.YouTubeSearchParser.withCardArtist
 import com.metrolist.shared.auth.isDelegationInstallationOf
 import com.metrolist.shared.auth.isVisitorPublicationOf
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.model.AlbumItem
 import com.metrolist.shared.model.AlbumTiny
 import com.metrolist.shared.model.ArtistItem
-import com.metrolist.shared.model.ArtistTiny
 import com.metrolist.shared.model.BrowseItem
 import com.metrolist.shared.model.EpisodeItem
 import com.metrolist.shared.model.PlaylistItem
@@ -176,22 +176,7 @@ internal class YouTubeSearchOperations(
                                         ?: itemObj["musicTwoRowItemRenderer"]?.jsonObject
                                         ?: itemObj,
                                 )
-                            if (ytItem is SongItem && ytItem.artists.isEmpty() && cardItem is ArtistItem) {
-                                allItems.add(
-                                    ytItem.copy(
-                                        artists =
-                                            listOf(
-                                                ArtistTiny(
-                                                    id = cardItem.id,
-                                                    name = cardItem.title,
-                                                    thumbnail = cardItem.thumbnail,
-                                                ),
-                                            ),
-                                    ) to "Top result related",
-                                )
-                            } else if (ytItem != null) {
-                                allItems.add(ytItem to "Top result related")
-                            }
+                            if (ytItem != null) allItems.add(ytItem.withCardArtist(cardItem) to "Top result related")
                         }
                         return@forEach
                     }

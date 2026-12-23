@@ -38,6 +38,9 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.SliderDetents
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaSlider
+import com.metrolist.shared.ui.melodia.isMelodia
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,11 +61,20 @@ internal fun SettingsGroupRegistryBuilder.inlineSlider(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(title, style = MaterialTheme.typography.bodyLarge)
-                    Text(valueLabel, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        valueLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        color =
+                            MaterialTheme.colorScheme.run {
+                                if (isMelodia) onSurfaceVariant else primary
+                            },
+                    )
                 }
-                SettingsResetButton(enabled = enabled && value != defaultValue) {
-                    onValueChange(defaultValue)
-                    onSettingValueChanged()
+                if (LocalUseDesktopUi.current || value != defaultValue) {
+                    SettingsResetButton(enabled = enabled && value != defaultValue) {
+                        onValueChange(defaultValue)
+                        onSettingValueChanged()
+                    }
                 }
             }
             description?.let {
@@ -78,6 +90,19 @@ internal fun SettingsGroupRegistryBuilder.inlineSlider(
             detents.reset(value)
             val sliderState = remember(range, steps) { SliderState(value = value, trackRange = range, steps = steps) }
             sliderState.value = value
+            if (!LocalUseDesktopUi.current) {
+                MelodiaSlider(
+                    sliderState,
+                    {
+                        if (detents.moved(it)) haptics.perform(HapticEvent.SEGMENT_TICK)
+                        onValueChange(it)
+                        onSettingValueChanged()
+                    },
+                    Modifier.fillMaxWidth().padding(end = 8.dp).semantics { contentDescription = title },
+                    enabled,
+                )
+                return@Column
+            }
             Slider(
                 state = sliderState,
                 onValueChange = {

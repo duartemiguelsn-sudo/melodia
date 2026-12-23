@@ -51,6 +51,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -88,6 +89,7 @@ import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import com.metrolist.shared.model.previewThumbnailUrl
 import com.metrolist.shared.settings.displayNames
+import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.components.NowPlayingBars
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.haptics.HapticEvent
@@ -95,6 +97,9 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
 import com.metrolist.shared.viewmodels.HomeViewModel.Genre
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import org.jetbrains.compose.resources.stringResource
 
 /** Encolhe um pouco enquanto o dedo carrega (resposta imediata ao toque). */
@@ -173,7 +178,14 @@ fun MelodiaAvatar(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier.size(32.dp).pressable(onClick = onClick).clip(CircleShape).background(MelodiaColors.Raised), Alignment.Center) {
+    Box(
+        modifier
+            .size(32.dp)
+            .pressable(onClick = onClick)
+            .clip(CircleShape)
+            .background(MelodiaColors.Raised),
+        Alignment.Center,
+    ) {
         if (imageUrl.isNullOrBlank()) {
             Icon(MetrolistIcons.Filled.Person, description, tint = Color.White, modifier = Modifier.size(20.dp))
         } else {
@@ -192,7 +204,11 @@ fun <T> MelodiaHomeHeader(
     onChip: (T) -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().height(52.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+        Modifier
+            .fillMaxWidth()
+            .height(52.dp)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -445,7 +461,11 @@ fun MelodiaPlayButton(
         onClick()
     }
     Box(
-        modifier.size(size).pressable(enabled = enabled, pressedScale = 0.92f, onClick = press).clip(CircleShape).background(background),
+        modifier
+            .size(size)
+            .pressable(enabled = enabled, pressedScale = 0.92f, onClick = press)
+            .clip(CircleShape)
+            .background(background),
         contentAlignment = Alignment.Center,
     ) {
         PlayPauseIcon(isPlaying, description, Color.Black, size * 0.58f)
@@ -474,18 +494,43 @@ fun LazyListScope.melodiaBrowseTiles(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
-    item(key = "melodia_browse_tiles") {
-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            genres.distinctBy { it.id to it.params }.chunked(2).forEachIndexed { row, pair ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    pair.forEachIndexed { column, genre ->
-                        MelodiaTile(genre.name, row * 2 + column, genre.thumbnail, { onClick(genre) }, Modifier.weight(1f))
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+    // Uma linha por item: a capa de cada mosaico só é pedida quando ele aparece no ecrã.
+    genres.distinctBy { it.id to it.params }.chunked(2).forEachIndexed { row, pair ->
+        item(key = "melodia_browse_tiles_$row") {
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                pair.forEachIndexed { column, genre ->
+                    MelodiaTile(genre.name, row * 2 + column, genreCover(genre), { onClick(genre) }, Modifier.weight(1f))
                 }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
+}
+
+private val genreCovers = mutableStateMapOf<String, String>()
+private val genreCoverGate = Semaphore(2)
+
+/** O YouTube não dá imagem aos géneros, por isso usa-se a primeira capa da página de cada um. */
+@Composable
+private fun genreCover(genre: Genre): String? {
+    val key = genre.id + genre.params.orEmpty()
+    LaunchedEffect(key) {
+        if (genre.thumbnail != null || key in genreCovers) return@LaunchedEffect
+        genreCoverGate.withPermit {
+            try {
+                GlobalYouTubeRepository.instance
+                    .getBrowsePageData(genre.id, genre.params, genre.name, loadAllPages = false)
+                    .sections
+                    .firstNotNullOfOrNull { section -> section.items.firstNotNullOfOrNull { it.cover } }
+                    ?.let { genreCovers[key] = it }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                // Sem rede o mosaico fica só com a cor.
+            }
+        }
+    }
+    return genre.thumbnail ?: genreCovers[key]
 }
 
 /** Músicas já guardadas no telemóvel e como descarregar mais. */
@@ -521,7 +566,14 @@ fun MelodiaCollectionActions(
             if (LocalMelodiaPlayDocked.current) {
                 Spacer(Modifier.size(52.dp))
             } else {
-                MelodiaPlayButton(false, playLabel, onPlay, size = 52.dp, background = MelodiaColors.Accent, modifier = Modifier.offset(x = 8.dp))
+                MelodiaPlayButton(
+                    false,
+                    playLabel,
+                    onPlay,
+                    size = 52.dp,
+                    background = MelodiaColors.Accent,
+                    modifier = Modifier.offset(x = 8.dp),
+                )
             }
         }
     }

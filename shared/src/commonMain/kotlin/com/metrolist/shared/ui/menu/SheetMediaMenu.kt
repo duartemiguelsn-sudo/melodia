@@ -53,6 +53,8 @@ import com.metrolist.shared.ui.components.playbackMarquee
 import com.metrolist.shared.ui.components.rememberModalSheetState
 import com.metrolist.shared.ui.components.squareArtworkSlot
 import com.metrolist.shared.ui.icons.SongStatusIcons
+import com.metrolist.shared.ui.melodia.MelodiaMenuContent
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.artistArtworkShape
 import org.jetbrains.compose.resources.stringResource
@@ -71,6 +73,10 @@ fun MediaMenuSheet(
 
 @Composable
 fun MediaMenuSheetContent(model: MediaMenuModel) {
+    if (!LocalUseDesktopUi.current) {
+        MelodiaMenuContent(model)
+        return
+    }
     ExpressiveMediaMenuHeader(
         title = model.title,
         subtitle = model.subtitle,

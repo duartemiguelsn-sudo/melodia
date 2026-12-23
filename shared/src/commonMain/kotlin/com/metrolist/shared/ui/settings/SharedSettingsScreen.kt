@@ -115,10 +115,15 @@ import com.metrolist.shared.ui.components.singleLineMarquee
 import com.metrolist.shared.ui.equalizer.MetroEqScreen
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaColors
+import com.metrolist.shared.ui.melodia.MelodiaMenuRow
+import com.metrolist.shared.ui.melodia.headingColor
+import com.metrolist.shared.ui.melodia.isMelodia
 import com.metrolist.shared.ui.menu.ExpressiveSelectionMenu
 import com.metrolist.shared.ui.menu.trackPressPosition
 import com.metrolist.shared.ui.navigation.AdaptivePanes
 import com.metrolist.shared.ui.navigation.AdaptiveWidthBreakpoint
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.PredictiveNavigationContent
 import com.metrolist.shared.ui.navigation.rememberHingeSplitState
 import com.metrolist.shared.ui.navigation.rememberNavigationMotion
@@ -617,7 +622,7 @@ private fun SettingsHomeList(
         state = listState,
         modifier = Modifier.fillMaxSize().desktopArrowScroll(listState),
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(if (query.isBlank()) 16.dp else 4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (query.isBlank() && LocalUseDesktopUi.current) 16.dp else 4.dp),
     ) {
         item("search") {
             SettingsSearchField(
@@ -696,6 +701,7 @@ private fun SettingsPageList(
     onRefresh: (() -> Unit)? = null,
 ) {
     var dialogItem by remember { mutableStateOf<SettingsItemRegistration?>(null) }
+    val phone = !LocalUseDesktopUi.current
     val groups = page.groups.filter { it.items.isNotEmpty() }
     val mainSwitch =
         groups
@@ -766,8 +772,8 @@ private fun SettingsPageList(
                     ) {
                         Box(
                             Modifier
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = if (index == group.items.lastIndex) 0.dp else 4.dp),
+                                .padding(horizontal = if (phone) 0.dp else 16.dp)
+                                .padding(bottom = if (phone || index == group.items.lastIndex) 0.dp else 4.dp),
                         ) {
                             SettingsItemRow(
                                 item =
@@ -970,17 +976,20 @@ private fun SettingsRootGroup(
     customPageIcons: Map<SettingsPageId, @Composable (Color) -> Unit>,
     onPageSelected: (SettingsPageId) -> Unit,
 ) {
+    val phone = !LocalUseDesktopUi.current
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = group.title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Medium,
-            modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = 12.dp),
-        )
+        if (!phone) {
+            Text(
+                text = group.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(start = 16.dp, end = 32.dp, top = 8.dp, bottom = 12.dp),
+            )
+        }
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = if (phone) 0.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (phone) 0.dp else 4.dp),
         ) {
             group.pages.forEachIndexed { index, pageId ->
                 registry[pageId]?.let { page ->
@@ -1017,6 +1026,25 @@ internal fun SettingsNavigationRow(
     },
     focusModifier: @Composable (Shape) -> Modifier = { Modifier },
 ) {
+    if (!LocalUseDesktopUi.current) {
+        // O texto diz para onde vai; a seta em todas as linhas só fazia ruído.
+        MelodiaMenuRow(
+            title,
+            onClick,
+            modifier.heightIn(min = 64.dp),
+            icon =
+                if (customIcon ==
+                    null
+                ) {
+                    icon
+                } else {
+                    null
+                },
+            hint = subtitle,
+            leading = customIcon?.let { { it(MelodiaColors.Muted) } },
+        )
+        return
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val shape = segmentedGroupShape(first, last, pressed)
@@ -1079,6 +1107,7 @@ internal fun SettingsItemGroup(
     horizontalPadding: Dp = 16.dp,
     showHeading: Boolean = true,
 ) {
+    val phone = !LocalUseDesktopUi.current
     Column(modifier = Modifier.fillMaxWidth().alpha(if (group.enabled) 1f else 0.6f)) {
         if (showHeading && group.title.isNotBlank()) {
             Column(
@@ -1087,9 +1116,9 @@ internal fun SettingsItemGroup(
             ) {
                 Text(
                     text = group.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.run { if (phone) titleMedium else titleSmall },
+                    color = MaterialTheme.colorScheme.headingColor,
+                    fontWeight = if (phone) FontWeight.Bold else FontWeight.Medium,
                     modifier = Modifier.semantics { heading() },
                 )
                 group.description?.let {
@@ -1178,7 +1207,13 @@ private fun SettingsItemRow(
         label = "settingsItemDescription",
     )
     val valueColor by animateColorAsState(
-        if (highlighted) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary,
+        if (highlighted) {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        } else {
+            MaterialTheme.colorScheme.run {
+                if (isMelodia) onSurfaceVariant else primary
+            }
+        },
         label = "settingsItemValue",
     )
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
@@ -1197,7 +1232,7 @@ private fun SettingsItemRow(
                 Modifier
                     .bringIntoViewRequester(bringIntoViewRequester)
                     .fillMaxWidth()
-                    .heightIn(min = 72.dp)
+                    .heightIn(min = if (LocalUseDesktopUi.current) 72.dp else 56.dp)
                     .clip(shape)
                     .background(background)
                     .focusOutline(shape)
@@ -1208,7 +1243,7 @@ private fun SettingsItemRow(
                                 enabled = interactive,
                                 role = Role.Switch,
                                 interactionSource = interactionSource,
-                                indication = ripple(),
+                                indication = if (LocalUseDesktopUi.current) ripple() else null,
                                 onValueChange = {
                                     haptics.toggle(it)
                                     item.onCheckedChange?.invoke(it)
@@ -1219,7 +1254,7 @@ private fun SettingsItemRow(
                             Modifier.clickable(
                                 enabled = interactive,
                                 interactionSource = interactionSource,
-                                indication = ripple(),
+                                indication = if (LocalUseDesktopUi.current) ripple() else null,
                                 onClick =
                                     if (item.control == SettingsControl.CHOICE) {
                                         { choiceMenuExpanded = true }
@@ -1228,10 +1263,13 @@ private fun SettingsItemRow(
                                     },
                             )
                         },
-                    ).padding(horizontal = 16.dp, vertical = 16.dp),
+                    ).padding(horizontal = 16.dp, vertical = if (LocalUseDesktopUi.current) 16.dp else 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(if (LocalUseDesktopUi.current) 8.dp else 3.dp),
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         item.title,

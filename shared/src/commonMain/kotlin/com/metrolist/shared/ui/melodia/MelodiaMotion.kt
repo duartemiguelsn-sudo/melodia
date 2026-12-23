@@ -74,9 +74,9 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.playback.LocalPlaybackController
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
 
 /** Travagem suave, parecida com a dos ecrãs do iPhone: arranca depressa e pousa devagar. */
 private val PageEasing = CubicBezierEasing(0.22f, 0.8f, 0.24f, 1f)

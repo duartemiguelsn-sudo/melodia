@@ -90,6 +90,7 @@ import com.metrolist.shared.ui.components.PlayerMenuAction
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.isInLibraryAsState
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.utils.verticalScrollWithDrag
 import com.metrolist.shared.utils.monthlyAudienceText
 import com.metrolist.shared.utils.parseAudienceCount
@@ -210,7 +211,8 @@ fun songMediaMenuModel(
     isPlayerMenu: Boolean = false,
     entryActions: List<PlayerMenuAction> = emptyList(),
     deleteUploadAction: PlayerMenuAction? = null,
-    showLibraryAction: Boolean = !isGuest,
+    // No telemóvel o «Gosto» já guarda na biblioteca; duas ações para o mesmo só confundem.
+    showLibraryAction: Boolean = !isGuest && LocalUseDesktopUi.current,
 ): MediaMenuModel {
     val unlikeLabel = stringResource(Res.string.unlike)
     val libraryAction =

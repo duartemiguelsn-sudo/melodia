@@ -61,9 +61,9 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
-import kotlin.math.abs
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 
 val MelodiaMiniPlayerHeight = 62.dp
 
@@ -185,7 +185,10 @@ fun MelodiaMiniPlayer(
                         haptics.perform(HapticEvent.PRESS)
                         onTogglePlay()
                     }
-                    Box(Modifier.size(44.dp).pressable(enabled = playbackEnabled, pressedScale = 0.88f, onClick = press), Alignment.Center) {
+                    Box(
+                        Modifier.size(44.dp).pressable(enabled = playbackEnabled, pressedScale = 0.88f, onClick = press),
+                        Alignment.Center,
+                    ) {
                         PlayPauseIcon(isPlaying, stringResource(if (isPlaying) Res.string.pause else Res.string.play), Color.White, 32.dp)
                     }
                 }

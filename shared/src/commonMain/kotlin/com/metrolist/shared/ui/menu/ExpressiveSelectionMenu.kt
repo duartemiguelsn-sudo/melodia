@@ -35,6 +35,8 @@ import com.metrolist.shared.ui.components.Scrollbar
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaChoiceSheet
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.tv.RequestTvFocus
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -54,6 +56,21 @@ fun <T> BoxScope.ExpressiveSelectionMenu(
     optionSupportingText: (@Composable (T) -> String?)? = null,
     optionEnabled: (T) -> Boolean = { true },
 ) {
+    if (!LocalUseDesktopUi.current) {
+        if (expanded) {
+            MelodiaChoiceSheet(
+                options,
+                selectedOption,
+                optionLabel,
+                onOptionSelected,
+                onDismissRequest,
+                optionIcon,
+                optionSupportingText,
+                optionEnabled,
+            )
+        }
+        return
+    }
     val haptic = rememberMetrolistHaptics()
     Box(
         Modifier.matchParentSize().layout { measurable, constraints ->

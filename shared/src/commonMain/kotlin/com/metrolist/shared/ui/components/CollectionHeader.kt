@@ -163,11 +163,27 @@ fun CollectionHeaderNavigation(
         Modifier.fillMaxSize().drawBehind {
             val top = Offset(0f, -statusBar)
             drawRect(
-                Brush.verticalGradient(listOf(glow.copy(alpha = glow.alpha * (1f - bar)), glow.copy(alpha = 0f)), startY = -statusBar, endY = 380.dp.toPx()),
+                Brush.verticalGradient(
+                    listOf(glow.copy(alpha = glow.alpha * (1f - bar)), glow.copy(alpha = 0f)),
+                    startY = -statusBar,
+                    endY = 380.dp.toPx(),
+                ),
                 topLeft = top,
                 size = Size(size.width, size.height + statusBar),
             )
-            if (bar > 0f) drawRect(glow.darker(0.35f).copy(alpha = glow.alpha * bar), topLeft = top, size = Size(size.width, 60.dp.toPx() + statusBar))
+            if (bar >
+                0f
+            ) {
+                drawRect(
+                    glow.darker(0.35f).copy(alpha = glow.alpha * bar),
+                    topLeft = top,
+                    size =
+                        Size(
+                            size.width,
+                            60.dp.toPx() + statusBar,
+                        ),
+                )
+            }
         },
     ) {
         if (selectionControls != null) {

@@ -27,8 +27,8 @@ val MelodiaColorScheme: ColorScheme =
     darkColorScheme(
         primary = MelodiaColors.Accent,
         onPrimary = Color.Black,
-        primaryContainer = MelodiaColors.Accent,
-        onPrimaryContainer = Color.Black,
+        primaryContainer = MelodiaColors.Raised,
+        onPrimaryContainer = Color.White,
         secondary = Color.White,
         onSecondary = Color.Black,
         secondaryContainer = MelodiaColors.Raised,
@@ -71,6 +71,11 @@ val MelodiaColorScheme: ColorScheme =
         onTertiaryFixed = Color.White,
         onTertiaryFixedVariant = Color.White,
     )
+
+/** No telemóvel os cabeçalhos são brancos: o verde fica só para o que toca ou está ligado. */
+val ColorScheme.headingColor: Color get() = if (isMelodia) onSurface else primary
+
+val ColorScheme.isMelodia: Boolean get() = background == MelodiaColors.Background
 
 /** Tom da capa escurecido o suficiente para texto branco se ler por cima. */
 fun coverTint(seed: Color?): Color {

@@ -9,19 +9,22 @@ import com.metrolist.shared.generated.resources.settings_more_options
 import com.metrolist.shared.generated.resources.settings_navigation_gestures
 import com.metrolist.shared.generated.resources.settings_navigation_gestures_description
 import com.metrolist.shared.generated.resources.settings_queue_description
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun organizeSettingsRegistry(registry: SettingsUiRegistry): SettingsUiRegistry {
     val moreSettings = stringResource(Res.string.settings_more_options)
-    return registry
+    val phone = !LocalUseDesktopUi.current
+    val visible = if (phone) registry.withoutGroups(melodiaFixedGroups) else registry
+    return visible
         .withSubpage(
             SettingsPageId.APPEARANCE,
             SettingsPageId.APPEARANCE_NAVIGATION,
             stringResource(Res.string.settings_navigation_gestures),
             stringResource(Res.string.settings_navigation_gestures_description),
             moreSettings,
-            groupIds = setOf("tabs", "gestures", "misc"),
+            groupIds = if (phone) emptySet() else setOf("tabs", "gestures", "misc"),
         ).withSubpage(
             SettingsPageId.PLAYER,
             SettingsPageId.PLAYER_QUEUE,
@@ -38,6 +41,34 @@ internal fun organizeSettingsRegistry(registry: SettingsUiRegistry): SettingsUiR
             groupIds = setOf("homeSections", "autoPlaylists"),
         )
 }
+
+/** O desenho da Melodia é um só: tema, letra, separadores e estilo do leitor não se escolhem. */
+private val melodiaFixedGroups = setOf("theme", "displayDensity", "tabs", "playerAppearance")
+
+private fun SettingsPageRegistration.melodiaAppearance(hidden: Set<String>): SettingsPageRegistration {
+    val listItems = groups.firstOrNull { it.id == "listAppearance" }?.items.orEmpty()
+    return copy(
+        groups =
+            groups.filterNot { it.id in hidden || it.id == "listAppearance" }.map { group ->
+                when (group.id) {
+                    "misc" -> group.copy(items = listItems + group.items)
+
+                    // Deslizar para a fila está sempre ligado na Melodia.
+                    "gestures" -> group.copy(items = group.items.filterNot { it.id == "swipeToSong" })
+
+                    else -> group
+                }
+            },
+    )
+}
+
+private fun SettingsUiRegistry.withoutGroups(ids: Set<String>): SettingsUiRegistry =
+    copy(
+        pages =
+            pages.map { page ->
+                if (page.id == SettingsPageId.APPEARANCE) page.melodiaAppearance(ids) else page
+            },
+    )
 
 internal fun SettingsUiRegistry.withSubpage(
     parentId: SettingsPageId,

@@ -336,8 +336,6 @@ import com.metrolist.shared.viewmodels.PlayerViewModel
 import com.metrolist.shared.viewmodels.SearchViewModel
 import com.metrolist.shared.youtube.playback.PlaybackEventLog
 import com.metrolist.shared.youtube.playback.PlaybackNetworkStateStore
-import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.delay
@@ -355,6 +353,8 @@ import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Instant
 
 private data class MobileMenuSelection(
     val item: YTItem,
@@ -907,7 +907,11 @@ fun MobileApp(
         NavigationContentProvider(
             LocalNavigationContainerState provides containers,
             LocalPlaybackController provides playbackController,
-            LocalMelodiaDownloads provides remember(downloadedSongIds, downloadSongs) { MelodiaDownloads(downloadedSongIds, downloadSongs) },
+            LocalMelodiaDownloads provides
+                remember(
+                    downloadedSongIds,
+                    downloadSongs,
+                ) { MelodiaDownloads(downloadedSongIds, downloadSongs) },
             LocalContentObscured provides
                 (playerState.currentSong != null && playerSheetSettled),
         ) {
@@ -956,7 +960,8 @@ fun MobileApp(
             MelodiaShell(
                 drawerOpen = drawerOpen,
                 onDrawerChange = { drawerOpen = it },
-                accountName = authManager.accountName.takeIf { authManager.isLoggedIn && it.isNotBlank() } ?: stringResource(Res.string.account),
+                accountName =
+                    authManager.accountName.takeIf { authManager.isLoggedIn && it.isNotBlank() } ?: stringResource(Res.string.account),
                 accountHint = stringResource(Res.string.melodia_account_hint),
                 accountImageUrl = authManager.accountThumbnail.takeIf { authManager.isLoggedIn },
                 onAccount = {
@@ -965,134 +970,143 @@ fun MobileApp(
                 },
                 drawerActions =
                     listOfNotNull(
-                        MelodiaAction(MetrolistIcons.Outlined.BarChart, stringResource(Res.string.statistics)) { open(MobileRoute.Statistics) },
-                        MelodiaAction(MetrolistIcons.Outlined.History, stringResource(Res.string.recently_played)) { open(MobileRoute.History) },
                         MelodiaAction(
-                            MetrolistIcons.Filled.Groups,
+                            MetrolistIcons.Outlined.BarChart,
+                            stringResource(Res.string.statistics),
+                        ) { open(MobileRoute.Statistics) },
+                        MelodiaAction(
+                            MetrolistIcons.Outlined.History,
+                            stringResource(Res.string.recently_played),
+                        ) { open(MobileRoute.History) },
+                        MelodiaAction(
+                            MetrolistIcons.Outlined.Group,
                             stringResource(Res.string.listen_together),
                         ) { open(MobileRoute.ListenTogether()) }.takeIf { Settings.shared.listenTogetherEnabled },
-                        MelodiaAction(MetrolistIcons.Filled.Settings, stringResource(Res.string.settings)) { open(MobileRoute.Settings()) },
+                        MelodiaAction(
+                            MetrolistIcons.Outlined.Settings,
+                            stringResource(Res.string.settings),
+                        ) { open(MobileRoute.Settings()) },
                     ),
                 createOpen = createOpen,
                 onCreateChange = { createOpen = it },
                 createActions =
                     listOfNotNull(
                         MelodiaAction(
-                            MetrolistIcons.Filled.MusicNote,
+                            MetrolistIcons.Outlined.MusicNote,
                             stringResource(Res.string.new_playlist),
                             stringResource(Res.string.melodia_playlist_hint),
                             onClick = playlistWorkflow::showCreate,
                         ),
                         MelodiaAction(
-                            MetrolistIcons.Filled.Groups,
+                            MetrolistIcons.Outlined.Group,
                             stringResource(Res.string.listen_together),
                             stringResource(Res.string.melodia_together_hint),
                         ) { open(MobileRoute.ListenTogether()) }.takeIf { Settings.shared.listenTogetherEnabled },
                     ),
             ) {
-            AdaptiveNavigationScaffold(
-                layout = adaptiveLayout,
-                items = navigationItems,
-                selectedKey = selectedTab,
-                onSelect = ::selectTab,
-                navigationVisible = currentRoute != MobileRoute.Wrapped,
-                floatingNavigation = useFloatingNavBar,
-                floatingSeparateKey = MobileRoute.Search.takeIf { it in visibleTabRoutes },
-                onFloatingNavigationHeightChanged = { floatingNavBarHeight = it },
-                navigationSuiteType = adaptiveLayout.navigationSuiteType,
-                navigationItemVerticalArrangement = Arrangement.Center,
-                containerColor = MaterialTheme.colorScheme.surface,
-                customBottomBar = {
-                    MelodiaBottomBar(
-                        navigationItems.map { item ->
-                            MelodiaTab(item.label, item.icon, item.selectedIcon, item.key == selectedTab) {
-                                createOpen = false
-                                selectTab(item.key)
-                            }
-                        } +
-                            MelodiaTab(
-                                stringResource(Res.string.melodia_create),
-                                MetrolistIcons.Filled.Add,
-                                MetrolistIcons.Filled.Add,
-                                selected = false,
-                                expanded = createOpen,
-                            ) { createOpen = !createOpen },
-                    )
-                },
-            ) {
-                Scaffold(
-                    snackbarHost = {
-                        Column(Modifier.fillMaxWidth()) {
-                            PlaylistImportProgressCard()
-                            if (!playerSheetCoversSnackbars) {
-                                PlaylistSnackbarHost(
-                                    hostState = snackbarHostState,
-                                    modifier = Modifier.align(Alignment.CenterHorizontally),
-                                ) { snackbarData ->
-                                    DynamicNotificationPill(snackbarData)
+                AdaptiveNavigationScaffold(
+                    layout = adaptiveLayout,
+                    items = navigationItems,
+                    selectedKey = selectedTab,
+                    onSelect = ::selectTab,
+                    navigationVisible = currentRoute != MobileRoute.Wrapped,
+                    floatingNavigation = useFloatingNavBar,
+                    floatingSeparateKey = MobileRoute.Search.takeIf { it in visibleTabRoutes },
+                    onFloatingNavigationHeightChanged = { floatingNavBarHeight = it },
+                    navigationSuiteType = adaptiveLayout.navigationSuiteType,
+                    navigationItemVerticalArrangement = Arrangement.Center,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    customBottomBar = {
+                        MelodiaBottomBar(
+                            navigationItems.map { item ->
+                                MelodiaTab(item.label, item.icon, item.selectedIcon, item.key == selectedTab) {
+                                    createOpen = false
+                                    selectTab(item.key)
+                                }
+                            } +
+                                MelodiaTab(
+                                    stringResource(Res.string.melodia_create),
+                                    MetrolistIcons.Filled.Add,
+                                    MetrolistIcons.Filled.Add,
+                                    selected = false,
+                                    expanded = createOpen,
+                                ) { createOpen = !createOpen },
+                        )
+                    },
+                ) {
+                    Scaffold(
+                        snackbarHost = {
+                            Column(Modifier.fillMaxWidth()) {
+                                PlaylistImportProgressCard()
+                                if (!playerSheetCoversSnackbars) {
+                                    PlaylistSnackbarHost(
+                                        hostState = snackbarHostState,
+                                        modifier = Modifier.align(Alignment.CenterHorizontally),
+                                    ) { snackbarData ->
+                                        DynamicNotificationPill(snackbarData)
+                                    }
                                 }
                             }
-                        }
-                    },
-                    // The floating bar already reserves the bottom system inset.
-                    modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = floatingContentInset)),
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    bottomBar = {
-                        // The floating bar's height sits under the mini player slot; lists scroll behind both.
-                        if (playbackState.currentSong == null || currentRoute == MobileRoute.Wrapped) {
-                            Spacer(Modifier.fillMaxWidth().height(floatingContentInset))
-                        } else {
-                            Box(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .then(
-                                        // Without a bar below it, the mini player keeps clear of the home indicator itself.
-                                        if (!adaptiveLayout.navigationSuiteType.isNavigationBar) {
-                                            Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
-                                        } else {
-                                            Modifier
-                                        },
-                                    ).padding(bottom = floatingContentInset)
-                                    .onGloballyPositioned { miniPlayerBounds = it.boundsInRoot() }
-                                    .height(miniPlayerHeight),
+                        },
+                        // The floating bar already reserves the bottom system inset.
+                        modifier = Modifier.consumeWindowInsets(PaddingValues(bottom = floatingContentInset)),
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        bottomBar = {
+                            // The floating bar's height sits under the mini player slot; lists scroll behind both.
+                            if (playbackState.currentSong == null || currentRoute == MobileRoute.Wrapped) {
+                                Spacer(Modifier.fillMaxWidth().height(floatingContentInset))
+                            } else {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .then(
+                                            // Without a bar below it, the mini player keeps clear of the home indicator itself.
+                                            if (!adaptiveLayout.navigationSuiteType.isNavigationBar) {
+                                                Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                                            } else {
+                                                Modifier
+                                            },
+                                        ).padding(bottom = floatingContentInset)
+                                        .onGloballyPositioned { miniPlayerBounds = it.boundsInRoot() }
+                                        .height(miniPlayerHeight),
+                                )
+                            }
+                        },
+                    ) { padding ->
+                        val playerContentPadding =
+                            if (playbackState.currentSong != null) {
+                                minOf(miniPlayerHeight + floatingContentInset, padding.calculateBottomPadding())
+                            } else {
+                                minOf(floatingContentInset, padding.calculateBottomPadding())
+                            }
+                        val layoutDirection = LocalLayoutDirection.current
+                        val routePadding =
+                            PaddingValues(
+                                start = padding.calculateStartPadding(layoutDirection),
+                                top = padding.calculateTopPadding(),
+                                end = padding.calculateEndPadding(layoutDirection),
+                                bottom = padding.calculateBottomPadding() - playerContentPadding,
                             )
-                        }
-                    },
-                ) { padding ->
-                    val playerContentPadding =
-                        if (playbackState.currentSong != null) {
-                            minOf(miniPlayerHeight + floatingContentInset, padding.calculateBottomPadding())
-                        } else {
-                            minOf(floatingContentInset, padding.calculateBottomPadding())
-                        }
-                    val layoutDirection = LocalLayoutDirection.current
-                    val routePadding =
-                        PaddingValues(
-                            start = padding.calculateStartPadding(layoutDirection),
-                            top = padding.calculateTopPadding(),
-                            end = padding.calculateEndPadding(layoutDirection),
-                            bottom = padding.calculateBottomPadding() - playerContentPadding,
-                        )
-                    val previousRoute =
-                        when {
-                            routeStack.size > 1 -> routeStack[routeStack.size - 2].route
-                            routeStack.size == 1 -> selectedTab
-                            else -> null
+                        val previousRoute =
+                            when {
+                                routeStack.size > 1 -> routeStack[routeStack.size - 2].route
+                                routeStack.size == 1 -> selectedTab
+                                else -> null
+                            }
+
+                        NavigationBackHandler(enabled = showPlayer) {
+                            setPlayerVisible(false)
                         }
 
-                    NavigationBackHandler(enabled = showPlayer) {
-                        setPlayerVisible(false)
-                    }
+                        NavigationBackHandler(enabled = !showPlayer && routeStack.isNotEmpty()) {
+                            back()
+                        }
 
-                    NavigationBackHandler(enabled = !showPlayer && routeStack.isNotEmpty()) {
-                        back()
-                    }
-
-                    // O cabeçalho faz parte da página, para viajar com ela.
-                    @Composable
-                    fun TabHeader(tab: MobileRoute) {
-                        Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
-                            when (tab) {
+                        // O cabeçalho faz parte da página, para viajar com ela.
+                        @Composable
+                        fun TabHeader(tab: MobileRoute) {
+                            Column(Modifier.windowInsetsPadding(WindowInsets.statusBars)) {
+                                when (tab) {
                                     MobileRoute.Home -> {
                                         MelodiaHomeHeader(
                                             avatar = accountAvatar,
@@ -1133,708 +1147,767 @@ fun MobileApp(
                                         MelodiaTitle(stringResource(Res.string.mysterious_fourth_tab), accountAvatar)
                                     }
                                 }
+                            }
                         }
-                    }
 
-                    @Composable
-                    fun RenderRoute(
-                        route: MobileRoute,
-                        entry: MobileRouteEntry?,
-                        routePadding: PaddingValues,
-                    ) {
-                        DisposableEffect(detailStates, entry) {
-                            entry?.let(detailStates::attach)
-                            onDispose { entry?.let(detailStates::detach) }
-                        }
-                        when (route) {
-                            MobileRoute.Home -> {
-                                val text = homeContentText()
-                                var isRefreshing by remember { mutableStateOf(false) }
+                        @Composable
+                        fun RenderRoute(
+                            route: MobileRoute,
+                            entry: MobileRouteEntry?,
+                            routePadding: PaddingValues,
+                        ) {
+                            DisposableEffect(detailStates, entry) {
+                                entry?.let(detailStates::attach)
+                                onDispose { entry?.let(detailStates::detach) }
+                            }
+                            when (route) {
+                                MobileRoute.Home -> {
+                                    val text = homeContentText()
+                                    var isRefreshing by remember { mutableStateOf(false) }
 
-                                if (homeState.showLoadingPlaceholder) {
-                                    HomeLoadingPlaceholder(Modifier.fillMaxSize().padding(routePadding))
-                                } else {
-                                    Box(
-                                        modifier =
-                                            Modifier
-                                                .fillMaxSize()
-                                                .padding(routePadding),
-                                    ) {
-                                        val pullToRefreshState = rememberPullToRefreshState()
-                                        PullToRefreshBox(
-                                            isRefreshing = isRefreshing,
-                                            onRefresh = {
-                                                isRefreshing = true
-                                                homeViewModel.refresh { isRefreshing = false }
-                                            },
-                                            state = pullToRefreshState,
-                                            indicator = {
-                                                RefreshIndicator(
-                                                    state = pullToRefreshState,
-                                                    isRefreshing = isRefreshing,
-                                                    modifier = Modifier.align(Alignment.TopCenter),
-                                                )
-                                            },
-                                            modifier = Modifier.fillMaxSize(),
+                                    if (homeState.showLoadingPlaceholder) {
+                                        HomeLoadingPlaceholder(Modifier.fillMaxSize().padding(routePadding))
+                                    } else {
+                                        Box(
+                                            modifier =
+                                                Modifier
+                                                    .fillMaxSize()
+                                                    .padding(routePadding),
                                         ) {
-                                            HomeContent(
-                                                uiState = homeState,
-                                                shelfCache = homeViewModel.shelfCache,
-                                                text = text,
-                                                onItemClick = ::openItem,
-                                                onLocalShelfClick = { shelf ->
-                                                    open(MobileRoute.LocalShelf(shelf.pageKey, shelf.toHomeSection()))
+                                            val pullToRefreshState = rememberPullToRefreshState()
+                                            PullToRefreshBox(
+                                                isRefreshing = isRefreshing,
+                                                onRefresh = {
+                                                    isRefreshing = true
+                                                    homeViewModel.refresh { isRefreshing = false }
                                                 },
-                                                onItemLongClick = { menuItem = MobileMenuSelection(it) },
-                                                onShuffleSongs = { songs ->
-                                                    playbackController.shuffleQueue(songs)
+                                                state = pullToRefreshState,
+                                                indicator = {
+                                                    RefreshIndicator(
+                                                        state = pullToRefreshState,
+                                                        isRefreshing = isRefreshing,
+                                                        modifier = Modifier.align(Alignment.TopCenter),
+                                                    )
                                                 },
-                                                onPlaySongs = { songs ->
-                                                    songs.firstOrNull()?.let { playbackController.play(it, songs) }
-                                                },
-                                                onLibraryClick = { filter ->
-                                                    filter?.let { Settings.shared.libraryFilter = it }
-                                                    selectTab(MobileRoute.Library)
-                                                },
-                                                onArtistClick = { open(MobileRoute.Artist(it, "")) },
-                                                onAlbumClick = { open(MobileRoute.Album(it, "")) },
-                                                onPlayAlbum = ::playAlbum,
-                                                currentSongId =
-                                                    remember(
-                                                        playbackController,
-                                                    ) { derivedStateOf { playerState.currentSong?.id } },
-                                                isPlaying = remember(playbackController) { derivedStateOf { playerState.isPlaying } },
-                                                isItemEnabled = isHomeItemEnabled,
-                                                contentPadding = PaddingValues(bottom = playerContentPadding),
-                                                listState = homeListState,
-                                                onLoadMore = homeViewModel::loadMoreSections,
                                                 modifier = Modifier.fillMaxSize(),
-                                                header = { _ ->
-                                                    if (homeState.error != null) {
-                                                        item(key = "home_error") {
-                                                            Column(
-                                                                Modifier.fillMaxWidth().padding(24.dp),
-                                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                                verticalArrangement = Arrangement.spacedBy(12.dp),
-                                                            ) {
-                                                                Text(
-                                                                    homeState.error?.localizedYouTubeRequestError(
-                                                                        Res.string.home_load_failed,
+                                            ) {
+                                                HomeContent(
+                                                    uiState = homeState,
+                                                    shelfCache = homeViewModel.shelfCache,
+                                                    text = text,
+                                                    onItemClick = ::openItem,
+                                                    onLocalShelfClick = { shelf ->
+                                                        open(MobileRoute.LocalShelf(shelf.pageKey, shelf.toHomeSection()))
+                                                    },
+                                                    onItemLongClick = { menuItem = MobileMenuSelection(it) },
+                                                    onShuffleSongs = { songs ->
+                                                        playbackController.shuffleQueue(songs)
+                                                    },
+                                                    onPlaySongs = { songs ->
+                                                        songs.firstOrNull()?.let { playbackController.play(it, songs) }
+                                                    },
+                                                    onLibraryClick = { filter ->
+                                                        filter?.let { Settings.shared.libraryFilter = it }
+                                                        selectTab(MobileRoute.Library)
+                                                    },
+                                                    onArtistClick = { open(MobileRoute.Artist(it, "")) },
+                                                    onAlbumClick = { open(MobileRoute.Album(it, "")) },
+                                                    onPlayAlbum = ::playAlbum,
+                                                    currentSongId =
+                                                        remember(
+                                                            playbackController,
+                                                        ) { derivedStateOf { playerState.currentSong?.id } },
+                                                    isPlaying = remember(playbackController) { derivedStateOf { playerState.isPlaying } },
+                                                    isItemEnabled = isHomeItemEnabled,
+                                                    contentPadding = PaddingValues(bottom = playerContentPadding),
+                                                    listState = homeListState,
+                                                    onLoadMore = homeViewModel::loadMoreSections,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                    header = { _ ->
+                                                        if (homeState.error != null) {
+                                                            item(key = "home_error") {
+                                                                Column(
+                                                                    Modifier.fillMaxWidth().padding(24.dp),
+                                                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                                                ) {
+                                                                    Text(
+                                                                        homeState.error?.localizedYouTubeRequestError(
+                                                                            Res.string.home_load_failed,
+                                                                        )
+                                                                            ?: text.homeUnavailable,
                                                                     )
-                                                                        ?: text.homeUnavailable,
+                                                                    Button(
+                                                                        onClick = { homeViewModel.refresh {} },
+                                                                        shapes = ButtonDefaults.shapes(),
+                                                                    ) { Text(text.tryAgain) }
+                                                                }
+                                                            }
+                                                        }
+                                                        item(key = "wrapped_card") {
+                                                            WrappedHomeCard(
+                                                                onClick = { open(MobileRoute.Wrapped) },
+                                                                onDismissed = { scope.launch { snackbarHostState.showSnackbar(it) } },
+                                                            )
+                                                        }
+                                                    },
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                MobileRoute.Search -> {
+                                    val searchFocusRequester = remember { FocusRequester() }
+                                    LaunchedEffect(searchViewModel) { searchViewModel.refreshSearchHistory() }
+                                    SearchScreen(
+                                        focusRequester = searchFocusRequester,
+                                        idleContent = {
+                                            melodiaBrowseTiles(homeState.moodsAndGenres) { genre ->
+                                                openItem(BrowseItem(id = genre.id, title = genre.name, params = genre.params))
+                                            }
+                                        },
+                                        itemContainer = { item, content ->
+                                            if (item is SongItem) SongSwipeActions(item, onSwipeFeedback, content = content) else content()
+                                        },
+                                        uiState = searchState,
+                                        text = searchScreenText(),
+                                        onQueryChange = { query ->
+                                            cancelVideoLookup()
+                                            searchViewModel.onQueryChange(query)
+                                        },
+                                        onSearch = { query ->
+                                            cancelVideoLookup()
+                                            resolveMobilePodcastBrowseLink(query)?.let { route ->
+                                                open(route)
+                                                return@SearchScreen
+                                            }
+                                            when (val parsed = parseYouTubeUrl(query)) {
+                                                is YouTubeUrlParser.ParsedUrl.Video -> {
+                                                    playVideo(parsed.id)
+                                                }
+
+                                                is YouTubeUrlParser.ParsedUrl.Playlist -> {
+                                                    if (parsed.id.startsWith("MPSP")) {
+                                                        open(MobileRoute.Podcast(id = parsed.id, title = ""))
+                                                    } else {
+                                                        open(MobileRoute.Playlist(id = parsed.id, title = ""))
+                                                    }
+                                                }
+
+                                                is YouTubeUrlParser.ParsedUrl.Album -> {
+                                                    open(MobileRoute.Album(id = parsed.id, title = ""))
+                                                }
+
+                                                is YouTubeUrlParser.ParsedUrl.Artist -> {
+                                                    open(MobileRoute.Artist(id = parsed.id, name = ""))
+                                                }
+
+                                                null -> {
+                                                    searchViewModel.searchQuery(query)
+                                                }
+                                            }
+                                        },
+                                        onBack = {
+                                            cancelVideoLookup()
+                                            searchViewModel.resetSearch()
+                                        },
+                                        onItemClick = { item ->
+                                            if (item is SongItem) searchViewModel.addPlayedSearchSong(item)
+                                            openItem(item)
+                                        },
+                                        onItemLongClick = { menuItem = MobileMenuSelection(it) },
+                                        onSongSave = { playlistWorkflow.select(it) },
+                                        onHistoryItemClick = { query ->
+                                            cancelVideoLookup()
+                                            searchViewModel.searchFromHistory(query)
+                                        },
+                                        onHistoryItemInsert = { query ->
+                                            cancelVideoLookup()
+                                            searchViewModel.onQueryChange(query)
+                                            searchFocusRequester.requestFocus()
+                                            keyboardController?.show()
+                                        },
+                                        onClearHistory = searchViewModel::clearSearchHistory,
+                                        onFilterSelected = { filter ->
+                                            cancelVideoLookup()
+                                            if (filter == null) {
+                                                searchViewModel.clearFilter()
+                                            } else {
+                                                searchViewModel.searchFiltered(filter)
+                                            }
+                                        },
+                                        onLoadMore = searchViewModel::loadMoreFilteredResults,
+                                        onRetryLoadMore = searchViewModel::retryLoadMoreFilteredResults,
+                                        onRemoveHistoryItem = searchViewModel::removeSearchHistoryItem,
+                                        onRemoveRecentItem = searchViewModel::removeRecentPlayedSearchSong,
+                                        onClearRecentItems = searchViewModel::clearRecentPlayedSearchSongs,
+                                        onPlaylistPlay = searchPlaylistPlayer(scope, snackbarHostState),
+                                        currentSongId = playerState.currentSong?.id,
+                                        isPlaying = playerState.isPlaying,
+                                        onAlbumPlay = ::playAlbum,
+                                        contentPadding = PaddingValues(bottom = playerContentPadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                    )
+                                }
+
+                                MobileRoute.Library -> {
+                                    MobileLibrary(
+                                        bottomContentPadding = playerContentPadding,
+                                        database = database,
+                                        viewModel = libraryViewModel,
+                                        playbackController = playbackController,
+                                        guestPlaybackLocked = isListenTogetherGuest,
+                                        onSwipeFeedback = onSwipeFeedback,
+                                        onItemClick = ::openItem,
+                                        onItemLongClick = { menuItem = MobileMenuSelection(it) },
+                                        onAutoPlaylistClick = { type, title -> open(MobileRoute.SongCollection(type, title)) },
+                                        onPlayAlbum = ::playAlbum,
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                    )
+                                }
+
+                                MobileRoute.EasterEgg -> {
+                                    Box(
+                                        modifier = Modifier.fillMaxSize().padding(padding),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(Res.string.mysterious_fourth_tab_description),
+                                            textAlign = TextAlign.Center,
+                                            modifier = Modifier.padding(32.dp),
+                                        )
+                                    }
+                                }
+
+                                MobileRoute.History -> {
+                                    MobileHistoryScreen(
+                                        bottomContentPadding = playerContentPadding,
+                                        database = database,
+                                        playbackController = playbackController,
+                                        onBack = ::back,
+                                        formatMonth = formatHistoryMonth,
+                                        onSongMenu = { menuItem = MobileMenuSelection(it) },
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                    )
+                                }
+
+                                MobileRoute.Wrapped -> {
+                                    WrappedScreen(
+                                        database = database,
+                                        playbackController = playbackController,
+                                        onBack = ::back,
+                                        onExport = onExportStatistics,
+                                        exportLabel = stringResource(Res.string.share),
+                                        bottomContentPadding = playerContentPadding,
+                                        showBackButton = true,
+                                        onHomeCardRetired = { scope.launch { snackbarHostState.showSnackbar(it) } },
+                                    )
+                                }
+
+                                MobileRoute.Statistics -> {
+                                    MobileStatisticsScreen(
+                                        onError = onSwipeFeedback,
+                                        bottomContentPadding = playerContentPadding,
+                                        onExport = onExportStatistics,
+                                        onItemMenu = { menuItem = MobileMenuSelection(it) },
+                                        database = database,
+                                        playbackController = playbackController,
+                                        onBack = ::back,
+                                        onBrowse = { open(MobileRoute.Browse(it)) },
+                                        onAlbumClick = { id, title -> open(MobileRoute.Album(id, title)) },
+                                        onArtistClick = { id, name -> open(MobileRoute.Artist(id, name)) },
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        onOpenWrapped = { open(MobileRoute.Wrapped) },
+                                    )
+                                }
+
+                                is MobileRoute.ListenTogether -> {
+                                    MobileListenTogetherScreen(
+                                        manager = listenTogetherManager,
+                                        initialRoomCode = route.initialRoomCode,
+                                        initialBlockedUsers = route.initialBlockedUsers,
+                                        onBack = ::back,
+                                        onCopyText = { _, text -> scope.launch { clipboard.setText(text) } },
+                                        onShareText = playerServices::shareText,
+                                        onMessage = onSwipeFeedback,
+                                        bottomInset = padding.calculateBottomPadding(),
+                                    )
+                                }
+
+                                MobileRoute.Integrations -> {
+                                    val integrationPlayback by playbackController.state.collectAsState()
+                                    SharedIntegrationsScreen(
+                                        host =
+                                            SharedIntegrationsHost(
+                                                platform = SettingsPlatform.IOS,
+                                                onClose = ::back,
+                                                bottomContentPadding = padding.calculateBottomPadding(),
+                                                discordLoginInProgress = account.loginInProgress,
+                                                playback =
+                                                    integrationPlayback.currentSong?.let { song ->
+                                                        IntegrationPlaybackState(
+                                                            song = song,
+                                                            positionMs = integrationPlayback.positionMs,
+                                                            durationMs = integrationPlayback.durationMs,
+                                                            isPlaying = integrationPlayback.isPlaying,
+                                                            isLoading = integrationPlayback.isLoading,
+                                                        )
+                                                    },
+                                                onMessage = onSwipeFeedback,
+                                                listenTogetherManager = listenTogetherManager,
+                                                deviceConnect = deviceConnectSettingsHost,
+                                                onCopyText = { _, text -> scope.launch { clipboard.setText(text) } },
+                                                onShareText = playerServices::shareText,
+                                                onStartDiscordLogin = { session ->
+                                                    account.startDiscordLogin(session)
+                                                    tryOpenUrl(session.authorizeUrl) { opened ->
+                                                        if (!opened) account.failDiscordLogin(session)
+                                                    }
+                                                },
+                                                onOpenUrl = ::openUrl,
+                                            ),
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+
+                                is MobileRoute.Settings -> {
+                                    val iconError = stringResource(Res.string.error_unknown)
+                                    val appIcons = rememberIosAppIconActions { onSwipeFeedback(iconError) }
+                                    val systemDefaultLabel = stringResource(Res.string.app_language_system)
+                                    val deviceLanguageLabel = stringResource(Res.string.device_language)
+                                    val languageChoices =
+                                        remember(contentLanguageChoices, systemDefaultLabel) {
+                                            listOf(SettingsChoice(GlobalYouTube.SYSTEM, systemDefaultLabel)) + contentLanguageChoices
+                                        }
+                                    val countryChoices =
+                                        remember(contentCountryChoices, systemDefaultLabel) {
+                                            listOf(SettingsChoice(GlobalYouTube.SYSTEM, systemDefaultLabel)) + contentCountryChoices
+                                        }
+                                    val lyricsLanguageChoices =
+                                        remember(languageChoices, deviceLanguageLabel) {
+                                            listOf(SettingsChoice("device", deviceLanguageLabel)) + languageChoices.drop(1)
+                                        }
+                                    SharedSettingsScreen(
+                                        SharedSettingsHost(
+                                            platform = SettingsPlatform.IOS,
+                                            bottomContentPadding = playerContentPadding,
+                                            lyricsPreview = { modifier -> PlayerLyricsSettingsPreview(playerViewModel, modifier) },
+                                            initialPage = route.initialPage,
+                                            isAudioProcessingAvailable = playerState.isAudioProcessingAvailable,
+                                            onClose = ::back,
+                                            onOpenArtist = { open(MobileRoute.Artist(it, "")) },
+                                            onSeedColorSelected = { appRevision++ },
+                                            onClearSearchHistory = searchViewModel::clearSearchHistory,
+                                            availablePages =
+                                                buildSet {
+                                                    addAll(
+                                                        listOf(
+                                                            SettingsPageId.APPEARANCE,
+                                                            SettingsPageId.FONTS,
+                                                            SettingsPageId.PLAYER,
+                                                            SettingsPageId.CONTENT,
+                                                            SettingsPageId.LYRICS,
+                                                            SettingsPageId.PRIVACY,
+                                                            SettingsPageId.PLAYER_STYLE,
+                                                            SettingsPageId.PLAYER_ARTWORK,
+                                                            SettingsPageId.MINI_PLAYER_STYLE,
+                                                            SettingsPageId.LYRICS_SOURCES,
+                                                            SettingsPageId.LYRICS_AI_TRANSLATION,
+                                                            SettingsPageId.LYRICS_ROMANIZATION,
+                                                            SettingsPageId.HIDDEN_HOME_ITEMS,
+                                                            SettingsPageId.HIDDEN_LIBRARY_ITEMS,
+                                                            SettingsPageId.BLOCKED_ARTISTS,
+                                                            SettingsPageId.BLOCKED_SONGS,
+                                                            SettingsPageId.STORAGE,
+                                                            SettingsPageId.BACKUP_RESTORE,
+                                                            SettingsPageId.ABOUT,
+                                                            SettingsPageId.DISCORD,
+                                                            SettingsPageId.SCROBBLING,
+                                                        ),
+                                                    )
+                                                    if (Settings.shared.devtoolsUnlocked) {
+                                                        add(SettingsPageId.DEVTOOLS)
+                                                    }
+                                                },
+                                            externalPages = setOf(SettingsPageId.ABOUT),
+                                            storageSummary =
+                                                if (storageTotalBytes != null && storageFreeBytes != null) {
+                                                    stringResource(
+                                                        Res.string.settings_storage_summary,
+                                                        formatFileSize(storageTotalBytes),
+                                                        formatFileSize(storageFreeBytes),
+                                                    )
+                                                } else {
+                                                    stringResource(Res.string.calculating)
+                                                },
+                                            fontPrimaryActions =
+                                                rememberIosFontActions(
+                                                    chooseTitle = stringResource(Res.string.app_font_import_custom),
+                                                    chooseDescription = stringResource(Res.string.app_font_picker_desc),
+                                                    resetTitle = stringResource(Res.string.app_font_reset),
+                                                    resetDescription = stringResource(Res.string.app_font_reset_description),
+                                                    onImportResult = { appRevision++ },
+                                                ),
+                                            privacyDiagnosticActions =
+                                                listOf(
+                                                    rememberIosLogExportAction(
+                                                        title = stringResource(Res.string.export_logs),
+                                                        description = stringResource(Res.string.settings_diagnostic_logging_description),
+                                                    ),
+                                                ),
+                                            pageContent = { page, _, _ ->
+                                                when (page) {
+                                                    SettingsPageId.DEVTOOLS -> {
+                                                        var devtoolsEnabled by remember { mutableStateOf(true) }
+                                                        Column(
+                                                            Modifier
+                                                                .fillMaxSize()
+                                                                .verticalScroll(rememberScrollState())
+                                                                .padding(bottom = LocalSettingsPageBottomPadding.current),
+                                                        ) {
+                                                            DevtoolsEnabledSwitch(
+                                                                enabled = devtoolsEnabled,
+                                                                onEnabledChange = {
+                                                                    devtoolsEnabled = it
+                                                                    Settings.shared.setDevtoolsEnabled(it)
+                                                                },
+                                                            )
+                                                            if (devtoolsEnabled) {
+                                                                PlaybackEventLogSection(
+                                                                    formatTimestamp = { Instant.fromEpochMilliseconds(it).toString() },
+                                                                    onCopy = {
+                                                                        scope.launch {
+                                                                            clipboard.setText(
+                                                                                withContext(
+                                                                                    Dispatchers.IO,
+                                                                                ) { PlaybackEventLog.exportText() },
+                                                                            )
+                                                                        }
+                                                                    },
+                                                                    onClear = PlaybackEventLog::clear,
+                                                                    modifier = Modifier.padding(bottom = 24.dp),
                                                                 )
-                                                                Button(
-                                                                    onClick = { homeViewModel.refresh {} },
-                                                                    shapes = ButtonDefaults.shapes(),
-                                                                ) { Text(text.tryAgain) }
                                                             }
                                                         }
                                                     }
-                                                    item(key = "wrapped_card") {
-                                                        WrappedHomeCard(
-                                                            onClick = { open(MobileRoute.Wrapped) },
-                                                            onDismissed = { scope.launch { snackbarHostState.showSnackbar(it) } },
-                                                        )
-                                                    }
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
-                            }
 
-                            MobileRoute.Search -> {
-                                val searchFocusRequester = remember { FocusRequester() }
-                                LaunchedEffect(searchViewModel) { searchViewModel.refreshSearchHistory() }
-                                SearchScreen(
-                                    focusRequester = searchFocusRequester,
-                                    idleContent = {
-                                        melodiaBrowseTiles(homeState.moodsAndGenres) { genre ->
-                                            openItem(BrowseItem(id = genre.id, title = genre.name, params = genre.params))
-                                        }
-                                    },
-                                    itemContainer = { item, content ->
-                                        if (item is SongItem) SongSwipeActions(item, onSwipeFeedback, content = content) else content()
-                                    },
-                                    uiState = searchState,
-                                    text = searchScreenText(),
-                                    onQueryChange = { query ->
-                                        cancelVideoLookup()
-                                        searchViewModel.onQueryChange(query)
-                                    },
-                                    onSearch = { query ->
-                                        cancelVideoLookup()
-                                        resolveMobilePodcastBrowseLink(query)?.let { route ->
-                                            open(route)
-                                            return@SearchScreen
-                                        }
-                                        when (val parsed = parseYouTubeUrl(query)) {
-                                            is YouTubeUrlParser.ParsedUrl.Video -> {
-                                                playVideo(parsed.id)
-                                            }
-
-                                            is YouTubeUrlParser.ParsedUrl.Playlist -> {
-                                                if (parsed.id.startsWith("MPSP")) {
-                                                    open(MobileRoute.Podcast(id = parsed.id, title = ""))
-                                                } else {
-                                                    open(MobileRoute.Playlist(id = parsed.id, title = ""))
-                                                }
-                                            }
-
-                                            is YouTubeUrlParser.ParsedUrl.Album -> {
-                                                open(MobileRoute.Album(id = parsed.id, title = ""))
-                                            }
-
-                                            is YouTubeUrlParser.ParsedUrl.Artist -> {
-                                                open(MobileRoute.Artist(id = parsed.id, name = ""))
-                                            }
-
-                                            null -> {
-                                                searchViewModel.searchQuery(query)
-                                            }
-                                        }
-                                    },
-                                    onBack = {
-                                        cancelVideoLookup()
-                                        searchViewModel.resetSearch()
-                                    },
-                                    onItemClick = { item ->
-                                        if (item is SongItem) searchViewModel.addPlayedSearchSong(item)
-                                        openItem(item)
-                                    },
-                                    onItemLongClick = { menuItem = MobileMenuSelection(it) },
-                                    onSongSave = { playlistWorkflow.select(it) },
-                                    onHistoryItemClick = { query ->
-                                        cancelVideoLookup()
-                                        searchViewModel.searchFromHistory(query)
-                                    },
-                                    onHistoryItemInsert = { query ->
-                                        cancelVideoLookup()
-                                        searchViewModel.onQueryChange(query)
-                                        searchFocusRequester.requestFocus()
-                                        keyboardController?.show()
-                                    },
-                                    onClearHistory = searchViewModel::clearSearchHistory,
-                                    onFilterSelected = { filter ->
-                                        cancelVideoLookup()
-                                        if (filter == null) {
-                                            searchViewModel.clearFilter()
-                                        } else {
-                                            searchViewModel.searchFiltered(filter)
-                                        }
-                                    },
-                                    onLoadMore = searchViewModel::loadMoreFilteredResults,
-                                    onRetryLoadMore = searchViewModel::retryLoadMoreFilteredResults,
-                                    onRemoveHistoryItem = searchViewModel::removeSearchHistoryItem,
-                                    onRemoveRecentItem = searchViewModel::removeRecentPlayedSearchSong,
-                                    onClearRecentItems = searchViewModel::clearRecentPlayedSearchSongs,
-                                    onPlaylistPlay = searchPlaylistPlayer(scope, snackbarHostState),
-                                    currentSongId = playerState.currentSong?.id,
-                                    isPlaying = playerState.isPlaying,
-                                    onAlbumPlay = ::playAlbum,
-                                    contentPadding = PaddingValues(bottom = playerContentPadding),
-                                    modifier = Modifier.fillMaxSize().padding(routePadding),
-                                )
-                            }
-
-                            MobileRoute.Library -> {
-                                MobileLibrary(
-                                    bottomContentPadding = playerContentPadding,
-                                    database = database,
-                                    viewModel = libraryViewModel,
-                                    playbackController = playbackController,
-                                    guestPlaybackLocked = isListenTogetherGuest,
-                                    onSwipeFeedback = onSwipeFeedback,
-                                    onItemClick = ::openItem,
-                                    onItemLongClick = { menuItem = MobileMenuSelection(it) },
-                                    onAutoPlaylistClick = { type, title -> open(MobileRoute.SongCollection(type, title)) },
-                                    onPlayAlbum = ::playAlbum,
-                                    modifier = Modifier.fillMaxSize().padding(routePadding),
-                                )
-                            }
-
-                            MobileRoute.EasterEgg -> {
-                                Box(
-                                    modifier = Modifier.fillMaxSize().padding(padding),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = stringResource(Res.string.mysterious_fourth_tab_description),
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(32.dp),
-                                    )
-                                }
-                            }
-
-                            MobileRoute.History -> {
-                                MobileHistoryScreen(
-                                    bottomContentPadding = playerContentPadding,
-                                    database = database,
-                                    playbackController = playbackController,
-                                    onBack = ::back,
-                                    formatMonth = formatHistoryMonth,
-                                    onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                    modifier = Modifier.fillMaxSize().padding(routePadding),
-                                )
-                            }
-
-                            MobileRoute.Wrapped -> {
-                                WrappedScreen(
-                                    database = database,
-                                    playbackController = playbackController,
-                                    onBack = ::back,
-                                    onExport = onExportStatistics,
-                                    exportLabel = stringResource(Res.string.share),
-                                    bottomContentPadding = playerContentPadding,
-                                    showBackButton = true,
-                                    onHomeCardRetired = { scope.launch { snackbarHostState.showSnackbar(it) } },
-                                )
-                            }
-
-                            MobileRoute.Statistics -> {
-                                MobileStatisticsScreen(
-                                    onError = onSwipeFeedback,
-                                    bottomContentPadding = playerContentPadding,
-                                    onExport = onExportStatistics,
-                                    onItemMenu = { menuItem = MobileMenuSelection(it) },
-                                    database = database,
-                                    playbackController = playbackController,
-                                    onBack = ::back,
-                                    onBrowse = { open(MobileRoute.Browse(it)) },
-                                    onAlbumClick = { id, title -> open(MobileRoute.Album(id, title)) },
-                                    onArtistClick = { id, name -> open(MobileRoute.Artist(id, name)) },
-                                    modifier = Modifier.fillMaxSize().padding(routePadding),
-                                    onOpenWrapped = { open(MobileRoute.Wrapped) },
-                                )
-                            }
-
-                            is MobileRoute.ListenTogether -> {
-                                MobileListenTogetherScreen(
-                                    manager = listenTogetherManager,
-                                    initialRoomCode = route.initialRoomCode,
-                                    initialBlockedUsers = route.initialBlockedUsers,
-                                    onBack = ::back,
-                                    onCopyText = { _, text -> scope.launch { clipboard.setText(text) } },
-                                    onShareText = playerServices::shareText,
-                                    onMessage = onSwipeFeedback,
-                                    bottomInset = padding.calculateBottomPadding(),
-                                )
-                            }
-
-                            MobileRoute.Integrations -> {
-                                val integrationPlayback by playbackController.state.collectAsState()
-                                SharedIntegrationsScreen(
-                                    host =
-                                        SharedIntegrationsHost(
-                                            platform = SettingsPlatform.IOS,
-                                            onClose = ::back,
-                                            bottomContentPadding = padding.calculateBottomPadding(),
-                                            discordLoginInProgress = account.loginInProgress,
-                                            playback =
-                                                integrationPlayback.currentSong?.let { song ->
-                                                    IntegrationPlaybackState(
-                                                        song = song,
-                                                        positionMs = integrationPlayback.positionMs,
-                                                        durationMs = integrationPlayback.durationMs,
-                                                        isPlaying = integrationPlayback.isPlaying,
-                                                        isLoading = integrationPlayback.isLoading,
-                                                    )
-                                                },
-                                            onMessage = onSwipeFeedback,
-                                            listenTogetherManager = listenTogetherManager,
-                                            deviceConnect = deviceConnectSettingsHost,
-                                            onCopyText = { _, text -> scope.launch { clipboard.setText(text) } },
-                                            onShareText = playerServices::shareText,
-                                            onStartDiscordLogin = { session ->
-                                                account.startDiscordLogin(session)
-                                                tryOpenUrl(session.authorizeUrl) { opened ->
-                                                    if (!opened) account.failDiscordLogin(session)
-                                                }
-                                            },
-                                            onOpenUrl = ::openUrl,
-                                        ),
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-
-                            is MobileRoute.Settings -> {
-                                val iconError = stringResource(Res.string.error_unknown)
-                                val appIcons = rememberIosAppIconActions { onSwipeFeedback(iconError) }
-                                val systemDefaultLabel = stringResource(Res.string.app_language_system)
-                                val deviceLanguageLabel = stringResource(Res.string.device_language)
-                                val languageChoices =
-                                    remember(contentLanguageChoices, systemDefaultLabel) {
-                                        listOf(SettingsChoice(GlobalYouTube.SYSTEM, systemDefaultLabel)) + contentLanguageChoices
-                                    }
-                                val countryChoices =
-                                    remember(contentCountryChoices, systemDefaultLabel) {
-                                        listOf(SettingsChoice(GlobalYouTube.SYSTEM, systemDefaultLabel)) + contentCountryChoices
-                                    }
-                                val lyricsLanguageChoices =
-                                    remember(languageChoices, deviceLanguageLabel) {
-                                        listOf(SettingsChoice("device", deviceLanguageLabel)) + languageChoices.drop(1)
-                                    }
-                                SharedSettingsScreen(
-                                    SharedSettingsHost(
-                                        platform = SettingsPlatform.IOS,
-                                        bottomContentPadding = playerContentPadding,
-                                        lyricsPreview = { modifier -> PlayerLyricsSettingsPreview(playerViewModel, modifier) },
-                                        initialPage = route.initialPage,
-                                        isAudioProcessingAvailable = playerState.isAudioProcessingAvailable,
-                                        onClose = ::back,
-                                        onOpenArtist = { open(MobileRoute.Artist(it, "")) },
-                                        onSeedColorSelected = { appRevision++ },
-                                        onClearSearchHistory = searchViewModel::clearSearchHistory,
-                                        availablePages =
-                                            buildSet {
-                                                addAll(
-                                                    listOf(
-                                                        SettingsPageId.APPEARANCE,
-                                                        SettingsPageId.FONTS,
-                                                        SettingsPageId.PLAYER,
-                                                        SettingsPageId.CONTENT,
-                                                        SettingsPageId.LYRICS,
-                                                        SettingsPageId.PRIVACY,
-                                                        SettingsPageId.PLAYER_STYLE,
-                                                        SettingsPageId.PLAYER_ARTWORK,
-                                                        SettingsPageId.MINI_PLAYER_STYLE,
-                                                        SettingsPageId.LYRICS_SOURCES,
-                                                        SettingsPageId.LYRICS_AI_TRANSLATION,
-                                                        SettingsPageId.LYRICS_ROMANIZATION,
-                                                        SettingsPageId.HIDDEN_HOME_ITEMS,
-                                                        SettingsPageId.HIDDEN_LIBRARY_ITEMS,
-                                                        SettingsPageId.BLOCKED_ARTISTS,
-                                                        SettingsPageId.BLOCKED_SONGS,
-                                                        SettingsPageId.STORAGE,
-                                                        SettingsPageId.BACKUP_RESTORE,
-                                                        SettingsPageId.ABOUT,
-                                                        SettingsPageId.DISCORD,
-                                                        SettingsPageId.SCROBBLING,
-                                                    ),
-                                                )
-                                                if (Settings.shared.devtoolsUnlocked) {
-                                                    add(SettingsPageId.DEVTOOLS)
-                                                }
-                                            },
-                                        externalPages = setOf(SettingsPageId.ABOUT),
-                                        storageSummary =
-                                            if (storageTotalBytes != null && storageFreeBytes != null) {
-                                                stringResource(
-                                                    Res.string.settings_storage_summary,
-                                                    formatFileSize(storageTotalBytes),
-                                                    formatFileSize(storageFreeBytes),
-                                                )
-                                            } else {
-                                                stringResource(Res.string.calculating)
-                                            },
-                                        fontPrimaryActions =
-                                            rememberIosFontActions(
-                                                chooseTitle = stringResource(Res.string.app_font_import_custom),
-                                                chooseDescription = stringResource(Res.string.app_font_picker_desc),
-                                                resetTitle = stringResource(Res.string.app_font_reset),
-                                                resetDescription = stringResource(Res.string.app_font_reset_description),
-                                                onImportResult = { appRevision++ },
-                                            ),
-                                        privacyDiagnosticActions =
-                                            listOf(
-                                                rememberIosLogExportAction(
-                                                    title = stringResource(Res.string.export_logs),
-                                                    description = stringResource(Res.string.settings_diagnostic_logging_description),
-                                                ),
-                                            ),
-                                        pageContent = { page, _, _ ->
-                                            when (page) {
-                                                SettingsPageId.DEVTOOLS -> {
-                                                    var devtoolsEnabled by remember { mutableStateOf(true) }
-                                                    Column(
-                                                        Modifier
-                                                            .fillMaxSize()
-                                                            .verticalScroll(rememberScrollState())
-                                                            .padding(bottom = LocalSettingsPageBottomPadding.current),
-                                                    ) {
-                                                        DevtoolsEnabledSwitch(
-                                                            enabled = devtoolsEnabled,
-                                                            onEnabledChange = {
-                                                                devtoolsEnabled = it
-                                                                Settings.shared.setDevtoolsEnabled(it)
-                                                            },
-                                                        )
-                                                        if (devtoolsEnabled) {
-                                                            PlaybackEventLogSection(
-                                                                formatTimestamp = { Instant.fromEpochMilliseconds(it).toString() },
-                                                                onCopy = {
-                                                                    scope.launch {
-                                                                        clipboard.setText(
-                                                                            withContext(Dispatchers.IO) { PlaybackEventLog.exportText() },
-                                                                        )
-                                                                    }
-                                                                },
-                                                                onClear = PlaybackEventLog::clear,
-                                                                modifier = Modifier.padding(bottom = 24.dp),
-                                                            )
+                                                    SettingsPageId.STORAGE, SettingsPageId.BACKUP_RESTORE -> {
+                                                        val downloadsTitle = stringResource(Res.string.downloaded)
+                                                        iosSettingsPageContent(page) {
+                                                            open(MobileRoute.SongCollection("downloaded", downloadsTitle))
                                                         }
                                                     }
-                                                }
 
-                                                SettingsPageId.STORAGE, SettingsPageId.BACKUP_RESTORE -> {
-                                                    val downloadsTitle = stringResource(Res.string.downloaded)
-                                                    iosSettingsPageContent(page) {
-                                                        open(MobileRoute.SongCollection("downloaded", downloadsTitle))
+                                                    else -> {
                                                     }
                                                 }
+                                            },
+                                            onOpenPage = { page -> if (page == SettingsPageId.ABOUT) open(MobileRoute.About) },
+                                            hostChoices =
+                                                mapOf(
+                                                    SettingsHostChoice.APP_ICON to appIcons.choices,
+                                                    SettingsHostChoice.CONTENT_LANGUAGE to languageChoices,
+                                                    SettingsHostChoice.CONTENT_COUNTRY to countryChoices,
+                                                    SettingsHostChoice.APP_LANGUAGE to
+                                                        listOf(
+                                                            SettingsChoice(
+                                                                GlobalYouTube.SYSTEM,
+                                                                stringResource(Res.string.app_language_system),
+                                                            ),
+                                                        ) +
+                                                        appLanguageChoices,
+                                                    SettingsHostChoice.LYRICS_TARGET_LANGUAGE to lyricsLanguageChoices,
+                                                ),
+                                            hostChoiceLabels =
+                                                appIcons.selectedIconLabel
+                                                    ?.let { mapOf(SettingsHostChoice.APP_ICON to it) }
+                                                    .orEmpty(),
+                                            onHostChoiceSelected = { choice, selected ->
+                                                when (choice) {
+                                                    SettingsHostChoice.APP_ICON -> {
+                                                        appIcons.select(selected)
+                                                    }
 
-                                                else -> {
+                                                    SettingsHostChoice.CONTENT_LANGUAGE -> {
+                                                        Settings.shared.contentLanguage = selected
+                                                    }
+
+                                                    SettingsHostChoice.CONTENT_COUNTRY -> {
+                                                        Settings.shared.contentCountry = selected
+                                                    }
+
+                                                    SettingsHostChoice.LYRICS_TARGET_LANGUAGE -> {
+                                                        Settings.shared.lyricsAiTargetLanguage = selected
+                                                    }
+
+                                                    SettingsHostChoice.APP_LANGUAGE -> {
+                                                        applyIosAppLanguage(selected)
+                                                        appRevision++
+                                                    }
+
+                                                    else -> {}
                                                 }
-                                            }
-                                        },
-                                        onOpenPage = { page -> if (page == SettingsPageId.ABOUT) open(MobileRoute.About) },
-                                        hostChoices =
-                                            mapOf(
-                                                SettingsHostChoice.APP_ICON to appIcons.choices,
-                                                SettingsHostChoice.CONTENT_LANGUAGE to languageChoices,
-                                                SettingsHostChoice.CONTENT_COUNTRY to countryChoices,
-                                                SettingsHostChoice.APP_LANGUAGE to
-                                                    listOf(
-                                                        SettingsChoice(
-                                                            GlobalYouTube.SYSTEM,
-                                                            stringResource(Res.string.app_language_system),
-                                                        ),
-                                                    ) +
-                                                    appLanguageChoices,
-                                                SettingsHostChoice.LYRICS_TARGET_LANGUAGE to lyricsLanguageChoices,
-                                            ),
-                                        hostChoiceLabels =
-                                            appIcons.selectedIconLabel
-                                                ?.let { mapOf(SettingsHostChoice.APP_ICON to it) }
-                                                .orEmpty(),
-                                        onHostChoiceSelected = { choice, selected ->
-                                            when (choice) {
-                                                SettingsHostChoice.APP_ICON -> {
-                                                    appIcons.select(selected)
+                                                if (
+                                                    choice == SettingsHostChoice.CONTENT_LANGUAGE ||
+                                                    choice == SettingsHostChoice.CONTENT_COUNTRY
+                                                ) {
+                                                    GlobalYouTube.applyContentRegion(
+                                                        Settings.shared.contentCountry,
+                                                        Settings.shared.contentLanguage,
+                                                        systemCountry,
+                                                        systemLanguage,
+                                                    )
+                                                    homeViewModel.refresh {}
+                                                    libraryViewModel.refresh()
                                                 }
-
-                                                SettingsHostChoice.CONTENT_LANGUAGE -> {
-                                                    Settings.shared.contentLanguage = selected
+                                            },
+                                            onSettingChanged = { effect, value ->
+                                                if (effect == SettingsChangeEffect.SENTRY) Settings.shared.sentryEnabled = value ?: false
+                                                appRevision++
+                                                if (effect == SettingsChangeEffect.CONTENT) {
+                                                    GlobalYouTube.applyContentRegion(
+                                                        Settings.shared.contentCountry,
+                                                        Settings.shared.contentLanguage,
+                                                        systemCountry,
+                                                        systemLanguage,
+                                                    )
+                                                    homeViewModel.refresh {}
+                                                    libraryViewModel.refresh()
                                                 }
-
-                                                SettingsHostChoice.CONTENT_COUNTRY -> {
-                                                    Settings.shared.contentCountry = selected
+                                            },
+                                            onFloatSettingChanged = { effect, value ->
+                                                appRevision++
+                                                when (effect) {
+                                                    SettingsChangeEffect.PLAYBACK_SPEED -> playbackController.setPlaybackSpeed(value)
+                                                    SettingsChangeEffect.PLAYBACK_PITCH -> playbackController.setPlaybackPitch(value)
+                                                    else -> Unit
                                                 }
-
-                                                SettingsHostChoice.LYRICS_TARGET_LANGUAGE -> {
-                                                    Settings.shared.lyricsAiTargetLanguage = selected
-                                                }
-
-                                                SettingsHostChoice.APP_LANGUAGE -> {
-                                                    applyIosAppLanguage(selected)
-                                                    appRevision++
-                                                }
-
-                                                else -> {}
-                                            }
-                                            if (
-                                                choice == SettingsHostChoice.CONTENT_LANGUAGE ||
-                                                choice == SettingsHostChoice.CONTENT_COUNTRY
-                                            ) {
-                                                GlobalYouTube.applyContentRegion(
-                                                    Settings.shared.contentCountry,
-                                                    Settings.shared.contentLanguage,
-                                                    systemCountry,
-                                                    systemLanguage,
-                                                )
-                                                homeViewModel.refresh {}
-                                                libraryViewModel.refresh()
-                                            }
-                                        },
-                                        onSettingChanged = { effect, value ->
-                                            if (effect == SettingsChangeEffect.SENTRY) Settings.shared.sentryEnabled = value ?: false
-                                            appRevision++
-                                            if (effect == SettingsChangeEffect.CONTENT) {
-                                                GlobalYouTube.applyContentRegion(
-                                                    Settings.shared.contentCountry,
-                                                    Settings.shared.contentLanguage,
-                                                    systemCountry,
-                                                    systemLanguage,
-                                                )
-                                                homeViewModel.refresh {}
-                                                libraryViewModel.refresh()
-                                            }
-                                        },
-                                        onFloatSettingChanged = { effect, value ->
-                                            appRevision++
-                                            when (effect) {
-                                                SettingsChangeEffect.PLAYBACK_SPEED -> playbackController.setPlaybackSpeed(value)
-                                                SettingsChangeEffect.PLAYBACK_PITCH -> playbackController.setPlaybackPitch(value)
-                                                else -> Unit
-                                            }
-                                        },
-                                    ),
-                                    Modifier
-                                        .fillMaxSize()
-                                        .padding(bottom = padding.calculateBottomPadding() - playerContentPadding)
-                                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
-                                )
-                            }
-
-                            is MobileRoute.Login -> {
-                                loginContent(
-                                    route.isSwitchingChannel,
-                                    ::back,
-                                    {
-                                        back()
-                                        appRevision++
-                                        homeViewModel.refresh {}
-                                        libraryViewModel.refresh()
-                                    },
-                                    {
-                                        back()
-                                        open(MobileRoute.TokenLogin)
-                                    },
-                                )
-                            }
-
-                            MobileRoute.TokenLogin -> {
-                                TokenLoginScreen(
-                                    onNavigateBack = {
-                                        back()
-                                        homeViewModel.refresh {}
-                                        libraryViewModel.refresh()
-                                    },
-                                    bottomContentPadding = padding.calculateBottomPadding(),
-                                )
-                            }
-
-                            MobileRoute.About -> {
-                                AboutScreen(
-                                    logo = painterResource(Res.drawable.logo),
-                                    appName = stringResource(Res.string.app_name),
-                                    onNavigateBack = ::back,
-                                    bottomInset = padding.calculateBottomPadding(),
-                                    onDevtoolsUnlocked = {
-                                        Settings.shared.devtoolsUnlocked = true
-                                        appRevision++
-                                    },
-                                    onPlayFavoriteSong = ::playVideo,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-
-                            is MobileRoute.Browse -> {
-                                MobileBrowseScreen(
-                                    bottomContentPadding = playerContentPadding,
-                                    model =
-                                        remember(
-                                            detailStates,
-                                            entry,
-                                        ) { detailStates.entry(checkNotNull(entry)).browse(route.destination) },
-                                    destination = route.destination,
-                                    currentSongId = remember(playbackController) { derivedStateOf { playerState.currentSong?.id } },
-                                    isPlaying = remember(playbackController) { derivedStateOf { playerState.isPlaying } },
-                                    onBack = ::back,
-                                    onItemClick = { item, queue ->
-                                        when (item) {
-                                            is SongItem -> playbackController.play(item, queue)
-                                            is EpisodeItem -> playbackController.play(item.toSongItem(), queue)
-                                            else -> openItem(item)
-                                        }
-                                    },
-                                    onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                    modifier = Modifier.fillMaxSize().padding(routePadding),
-                                )
-                            }
-
-                            is MobileRoute.LocalShelf -> {
-                                MobileLocalShelfScreen(
-                                    bottomContentPadding = playerContentPadding,
-                                    model = remember(detailStates, entry) { detailStates.entry(checkNotNull(entry)).shelf(route.section) },
-                                    title = route.section.title,
-                                    currentSongId = remember(playbackController) { derivedStateOf { playerState.currentSong?.id } },
-                                    isPlaying = remember(playbackController) { derivedStateOf { playerState.isPlaying } },
-                                    isItemEnabled = isHomeItemEnabled,
-                                    onArtistClick = { open(MobileRoute.Artist(it, "")) },
-                                    onAlbumClick = { open(MobileRoute.Album(it, "")) },
-                                    onAlbumPlay = ::playAlbum,
-                                    onBack = ::back,
-                                    onItemClick = { item, queue ->
-                                        when (item) {
-                                            is SongItem -> playbackController.play(item, queue)
-                                            is EpisodeItem -> playbackController.play(item.toSongItem(), queue)
-                                            else -> openItem(item)
-                                        }
-                                    },
-                                    onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                    modifier = Modifier.fillMaxSize().padding(routePadding),
-                                )
-                            }
-
-                            is MobileRoute.SongCollection -> {
-                                MobileSongCollectionScreen(
-                                    bottomContentPadding = playerContentPadding,
-                                    onDownload = downloadSongs,
-                                    onRemoveDownloads = removeDownloads,
-                                    onAddToPlaylist = playlistWorkflow::select,
-                                    onSwipeFeedback = onSwipeFeedback,
-                                    type = route.type,
-                                    title = route.title,
-                                    localPlaylistId = route.localPlaylistId,
-                                    database = database,
-                                    playbackController = playbackController,
-                                    onBack = ::back,
-                                    onMoreOptions = { menuItem = MobileMenuSelection(it) },
-                                    onSongMenu = { song, remove, removeLabel ->
-                                        menuItem = MobileMenuSelection(song, remove, removeLabel, route.localPlaylistId)
-                                    },
-                                    modifier = Modifier.fillMaxSize().padding(routePadding),
-                                )
-                            }
-
-                            is MobileRoute.Album -> {
-                                MobileAlbumScreen(
-                                    bottomContentPadding = playerContentPadding,
-                                    loader = remember(detailStates, entry) { detailStates.entry(checkNotNull(entry)).album(route.id) },
-                                    onSwipeFeedback = onSwipeFeedback,
-                                    onDownload = downloadSongs,
-                                    onAddToPlaylist = playlistWorkflow::select,
-                                    albumId = route.id,
-                                    fallbackTitle = route.title,
-                                    playbackController = playbackController,
-                                    onBack = ::back,
-                                    onArtistClick = { open(MobileRoute.Artist(it, "")) },
-                                    onAlbumClick = { open(MobileRoute.Album(it, "")) },
-                                    onMoreOptions = { menuItem = MobileMenuSelection(it) },
-                                    onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                    modifier = Modifier.fillMaxSize().padding(routePadding),
-                                    downloadedSongIds = downloadedSongIds,
-                                )
-                            }
-
-                            is MobileRoute.Artist -> {
-                                val detail = remember(detailStates, entry) { detailStates.entry(checkNotNull(entry)) }
-                                MobileArtistScreen(
-                                    loader = remember(detail) { detail.artist(route.id, database) },
-                                    database = database,
-                                    subscription = detail.subscription,
-                                    onError = onSwipeFeedback,
-                                    onAbout = { artist, titles -> open(MobileRoute.AboutArtist(artist, titles)) },
-                                    artistId = route.id,
-                                    fallbackTitle = route.name,
-                                    playbackController = playbackController,
-                                    onBack = ::back,
-                                    onItemClick = ::openItem,
-                                    onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                    onBrowse = { open(MobileRoute.Browse(it)) },
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-
-                            is MobileRoute.AboutArtist -> {
-                                Box(Modifier.fillMaxSize().padding(routePadding)) {
-                                    MobileAboutArtistScreen(route, onBack = ::back, bottomContentPadding = playerContentPadding)
+                                            },
+                                        ),
+                                        Modifier
+                                            .fillMaxSize()
+                                            .padding(bottom = padding.calculateBottomPadding() - playerContentPadding)
+                                            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                                    )
                                 }
-                            }
 
-                            is MobileRoute.Playlist -> {
-                                if (route.id.startsWith("MPSP")) {
+                                is MobileRoute.Login -> {
+                                    loginContent(
+                                        route.isSwitchingChannel,
+                                        ::back,
+                                        {
+                                            back()
+                                            appRevision++
+                                            homeViewModel.refresh {}
+                                            libraryViewModel.refresh()
+                                        },
+                                        {
+                                            back()
+                                            open(MobileRoute.TokenLogin)
+                                        },
+                                    )
+                                }
+
+                                MobileRoute.TokenLogin -> {
+                                    TokenLoginScreen(
+                                        onNavigateBack = {
+                                            back()
+                                            homeViewModel.refresh {}
+                                            libraryViewModel.refresh()
+                                        },
+                                        bottomContentPadding = padding.calculateBottomPadding(),
+                                    )
+                                }
+
+                                MobileRoute.About -> {
+                                    AboutScreen(
+                                        logo = painterResource(Res.drawable.logo),
+                                        appName = stringResource(Res.string.app_name),
+                                        onNavigateBack = ::back,
+                                        bottomInset = padding.calculateBottomPadding(),
+                                        onDevtoolsUnlocked = {
+                                            Settings.shared.devtoolsUnlocked = true
+                                            appRevision++
+                                        },
+                                        onPlayFavoriteSong = ::playVideo,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+
+                                is MobileRoute.Browse -> {
+                                    MobileBrowseScreen(
+                                        bottomContentPadding = playerContentPadding,
+                                        model =
+                                            remember(
+                                                detailStates,
+                                                entry,
+                                            ) { detailStates.entry(checkNotNull(entry)).browse(route.destination) },
+                                        destination = route.destination,
+                                        currentSongId = remember(playbackController) { derivedStateOf { playerState.currentSong?.id } },
+                                        isPlaying = remember(playbackController) { derivedStateOf { playerState.isPlaying } },
+                                        onBack = ::back,
+                                        onItemClick = { item, queue ->
+                                            when (item) {
+                                                is SongItem -> playbackController.play(item, queue)
+                                                is EpisodeItem -> playbackController.play(item.toSongItem(), queue)
+                                                else -> openItem(item)
+                                            }
+                                        },
+                                        onSongMenu = { menuItem = MobileMenuSelection(it) },
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                    )
+                                }
+
+                                is MobileRoute.LocalShelf -> {
+                                    MobileLocalShelfScreen(
+                                        bottomContentPadding = playerContentPadding,
+                                        model =
+                                            remember(
+                                                detailStates,
+                                                entry,
+                                            ) { detailStates.entry(checkNotNull(entry)).shelf(route.section) },
+                                        title = route.section.title,
+                                        currentSongId = remember(playbackController) { derivedStateOf { playerState.currentSong?.id } },
+                                        isPlaying = remember(playbackController) { derivedStateOf { playerState.isPlaying } },
+                                        isItemEnabled = isHomeItemEnabled,
+                                        onArtistClick = { open(MobileRoute.Artist(it, "")) },
+                                        onAlbumClick = { open(MobileRoute.Album(it, "")) },
+                                        onAlbumPlay = ::playAlbum,
+                                        onBack = ::back,
+                                        onItemClick = { item, queue ->
+                                            when (item) {
+                                                is SongItem -> playbackController.play(item, queue)
+                                                is EpisodeItem -> playbackController.play(item.toSongItem(), queue)
+                                                else -> openItem(item)
+                                            }
+                                        },
+                                        onSongMenu = { menuItem = MobileMenuSelection(it) },
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                    )
+                                }
+
+                                is MobileRoute.SongCollection -> {
+                                    MobileSongCollectionScreen(
+                                        bottomContentPadding = playerContentPadding,
+                                        onDownload = downloadSongs,
+                                        onRemoveDownloads = removeDownloads,
+                                        onAddToPlaylist = playlistWorkflow::select,
+                                        onSwipeFeedback = onSwipeFeedback,
+                                        type = route.type,
+                                        title = route.title,
+                                        localPlaylistId = route.localPlaylistId,
+                                        database = database,
+                                        playbackController = playbackController,
+                                        onBack = ::back,
+                                        onMoreOptions = { menuItem = MobileMenuSelection(it) },
+                                        onSongMenu = { song, remove, removeLabel ->
+                                            menuItem = MobileMenuSelection(song, remove, removeLabel, route.localPlaylistId)
+                                        },
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                    )
+                                }
+
+                                is MobileRoute.Album -> {
+                                    MobileAlbumScreen(
+                                        bottomContentPadding = playerContentPadding,
+                                        loader = remember(detailStates, entry) { detailStates.entry(checkNotNull(entry)).album(route.id) },
+                                        onSwipeFeedback = onSwipeFeedback,
+                                        onDownload = downloadSongs,
+                                        onAddToPlaylist = playlistWorkflow::select,
+                                        albumId = route.id,
+                                        fallbackTitle = route.title,
+                                        playbackController = playbackController,
+                                        onBack = ::back,
+                                        onArtistClick = { open(MobileRoute.Artist(it, "")) },
+                                        onAlbumClick = { open(MobileRoute.Album(it, "")) },
+                                        onMoreOptions = { menuItem = MobileMenuSelection(it) },
+                                        onSongMenu = { menuItem = MobileMenuSelection(it) },
+                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        downloadedSongIds = downloadedSongIds,
+                                    )
+                                }
+
+                                is MobileRoute.Artist -> {
+                                    val detail = remember(detailStates, entry) { detailStates.entry(checkNotNull(entry)) }
+                                    MobileArtistScreen(
+                                        loader = remember(detail) { detail.artist(route.id, database) },
+                                        database = database,
+                                        subscription = detail.subscription,
+                                        onError = onSwipeFeedback,
+                                        onAbout = { artist, titles -> open(MobileRoute.AboutArtist(artist, titles)) },
+                                        artistId = route.id,
+                                        fallbackTitle = route.name,
+                                        playbackController = playbackController,
+                                        onBack = ::back,
+                                        onItemClick = ::openItem,
+                                        onSongMenu = { menuItem = MobileMenuSelection(it) },
+                                        onBrowse = { open(MobileRoute.Browse(it)) },
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
+                                }
+
+                                is MobileRoute.AboutArtist -> {
+                                    Box(Modifier.fillMaxSize().padding(routePadding)) {
+                                        MobileAboutArtistScreen(route, onBack = ::back, bottomContentPadding = playerContentPadding)
+                                    }
+                                }
+
+                                is MobileRoute.Playlist -> {
+                                    if (route.id.startsWith("MPSP")) {
+                                        MobilePodcastScreen(
+                                            bottomContentPadding = playerContentPadding,
+                                            podcastId = route.id,
+                                            fallbackTitle = route.title,
+                                            database = database,
+                                            playbackController = playbackController,
+                                            onSaveError = onSwipeFeedback,
+                                            onBack = ::back,
+                                            onShare = { scope.launch { clipboard.setText(it) } },
+                                            onSongMenu = { menuItem = MobileMenuSelection(it) },
+                                            onChannelClick = { open(MobileRoute.Artist(it, "")) },
+                                            modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        )
+                                    } else if (route.id.isLikedMusicPlaylistId()) {
+                                        MobileSongCollectionScreen(
+                                            bottomContentPadding = playerContentPadding,
+                                            onDownload = downloadSongs,
+                                            onRemoveDownloads = removeDownloads,
+                                            onAddToPlaylist = playlistWorkflow::select,
+                                            onSwipeFeedback = onSwipeFeedback,
+                                            type = "liked",
+                                            title = route.title.ifBlank { likedSongsName },
+                                            localPlaylistId = null,
+                                            database = database,
+                                            playbackController = playbackController,
+                                            onBack = ::back,
+                                            onMoreOptions = { menuItem = MobileMenuSelection(it) },
+                                            onSongMenu = { song, remove, removeLabel ->
+                                                menuItem = MobileMenuSelection(song, remove, removeLabel)
+                                            },
+                                            modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        )
+                                    } else {
+                                        MobilePlaylistScreen(
+                                            bottomContentPadding = playerContentPadding,
+                                            onDownload = downloadSongs,
+                                            onAddToPlaylist = playlistWorkflow::select,
+                                            database = database,
+                                            onSwipeFeedback = onSwipeFeedback,
+                                            playlistId = route.id,
+                                            fallbackTitle = route.title,
+                                            playbackController = playbackController,
+                                            onBack = ::back,
+                                            onArtistClick = { open(MobileRoute.Artist(it, "")) },
+                                            onMoreOptions = { menuItem = MobileMenuSelection(it) },
+                                            onEdit = { playlistEditor.show(it, deleting = false) },
+                                            onSongMenu = { menuItem = MobileMenuSelection(it, queuePlaylistId = route.id) },
+                                            modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        )
+                                    }
+                                }
+
+                                is MobileRoute.Podcast -> {
                                     MobilePodcastScreen(
                                         bottomContentPadding = playerContentPadding,
                                         podcastId = route.id,
@@ -1848,112 +1921,74 @@ fun MobileApp(
                                         onChannelClick = { open(MobileRoute.Artist(it, "")) },
                                         modifier = Modifier.fillMaxSize().padding(routePadding),
                                     )
-                                } else if (route.id.isLikedMusicPlaylistId()) {
-                                    MobileSongCollectionScreen(
-                                        bottomContentPadding = playerContentPadding,
-                                        onDownload = downloadSongs,
-                                        onRemoveDownloads = removeDownloads,
-                                        onAddToPlaylist = playlistWorkflow::select,
-                                        onSwipeFeedback = onSwipeFeedback,
-                                        type = "liked",
-                                        title = route.title.ifBlank { likedSongsName },
-                                        localPlaylistId = null,
-                                        database = database,
-                                        playbackController = playbackController,
-                                        onBack = ::back,
-                                        onMoreOptions = { menuItem = MobileMenuSelection(it) },
-                                        onSongMenu = { song, remove, removeLabel ->
-                                            menuItem = MobileMenuSelection(song, remove, removeLabel)
-                                        },
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
-                                    )
-                                } else {
-                                    MobilePlaylistScreen(
-                                        bottomContentPadding = playerContentPadding,
-                                        onDownload = downloadSongs,
-                                        onAddToPlaylist = playlistWorkflow::select,
-                                        database = database,
-                                        onSwipeFeedback = onSwipeFeedback,
-                                        playlistId = route.id,
-                                        fallbackTitle = route.title,
-                                        playbackController = playbackController,
-                                        onBack = ::back,
-                                        onArtistClick = { open(MobileRoute.Artist(it, "")) },
-                                        onMoreOptions = { menuItem = MobileMenuSelection(it) },
-                                        onEdit = { playlistEditor.show(it, deleting = false) },
-                                        onSongMenu = { menuItem = MobileMenuSelection(it, queuePlaylistId = route.id) },
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
-                                    )
                                 }
                             }
-
-                            is MobileRoute.Podcast -> {
-                                MobilePodcastScreen(
-                                    bottomContentPadding = playerContentPadding,
-                                    podcastId = route.id,
-                                    fallbackTitle = route.title,
-                                    database = database,
-                                    playbackController = playbackController,
-                                    onSaveError = onSwipeFeedback,
-                                    onBack = ::back,
-                                    onShare = { scope.launch { clipboard.setText(it) } },
-                                    onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                    onChannelClick = { open(MobileRoute.Artist(it, "")) },
-                                    modifier = Modifier.fillMaxSize().padding(routePadding),
-                                )
-                            }
                         }
-                    }
 
-                    // Depois de arrastar para voltar, a página já saiu com o dedo: não se repete a animação.
-                    var swipedBack by remember { mutableStateOf(false) }
-                    LaunchedEffect(routeStack.size) { swipedBack = false }
-                    SwipeBackLayout(
-                        enabled = routeStack.isNotEmpty(),
-                        onBack = {
-                            swipedBack = true
-                            back()
-                        },
-                        previousContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) },
-                    ) {
-                        val navigationMotion = rememberNavigationMotion()
-                        NavSharedTransitionLayout {
-                            AnimatedContent(
-                                targetState = Triple(routeStack.size, routeStack.lastOrNull(), currentRoute),
-                                contentKey = { target ->
-                                    target.second?.saveableStateKey(target.third) ?: "tab:${target.third}"
-                                },
-                                transitionSpec = {
-                                    melodiaPageTransition(initialState.first, targetState.first, navigationMotion.enabled && !swipedBack)
-                                },
-                                label = "mobileNavigation",
-                            ) { (_, entry, route) ->
-                                NavigationDestination(route.motionScreen, this) {
-                                    val stateKey = entry?.saveableStateKey(route) ?: "tab:$route"
-                                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-                                        routeStateHolder.SaveableStateProvider(stateKey) {
-                                            if (entry == null) {
-                                                Column {
-                                                    TabHeader(route)
-                                                    Box(Modifier.weight(1f)) {
-                                                        RenderRoute(route, null, PaddingValues(bottom = routePadding.calculateBottomPadding()))
+                        // Depois de arrastar para voltar, a página já saiu com o dedo: não se repete a animação.
+                        var swipedBack by remember { mutableStateOf(false) }
+                        LaunchedEffect(routeStack.size) { swipedBack = false }
+                        SwipeBackLayout(
+                            enabled = routeStack.isNotEmpty(),
+                            onBack = {
+                                swipedBack = true
+                                back()
+                            },
+                            previousContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) },
+                        ) {
+                            val navigationMotion = rememberNavigationMotion()
+                            NavSharedTransitionLayout {
+                                AnimatedContent(
+                                    targetState = Triple(routeStack.size, routeStack.lastOrNull(), currentRoute),
+                                    contentKey = { target ->
+                                        target.second?.saveableStateKey(target.third) ?: "tab:${target.third}"
+                                    },
+                                    transitionSpec = {
+                                        melodiaPageTransition(
+                                            initialState.first,
+                                            targetState.first,
+                                            navigationMotion.enabled && !swipedBack,
+                                        )
+                                    },
+                                    label = "mobileNavigation",
+                                ) { (_, entry, route) ->
+                                    NavigationDestination(route.motionScreen, this) {
+                                        val stateKey = entry?.saveableStateKey(route) ?: "tab:$route"
+                                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+                                            routeStateHolder.SaveableStateProvider(stateKey) {
+                                                if (entry == null) {
+                                                    Column {
+                                                        TabHeader(route)
+                                                        Box(Modifier.weight(1f)) {
+                                                            RenderRoute(
+                                                                route,
+                                                                null,
+                                                                PaddingValues(bottom = routePadding.calculateBottomPadding()),
+                                                            )
+                                                        }
                                                     }
+                                                } else {
+                                                    RenderRoute(route, entry, routePadding)
                                                 }
-                                            } else {
-                                                RenderRoute(route, entry, routePadding)
                                             }
-                                        }
-                                        // As listas desvanecem-se antes de chegarem ao mini-leitor.
-                                        if (playbackState.currentSong != null && route != MobileRoute.Wrapped) {
-                                            val fade = MaterialTheme.colorScheme.surface
-                                            Spacer(
-                                                Modifier
-                                                    .align(Alignment.BottomCenter)
-                                                    .padding(bottom = routePadding.calculateBottomPadding())
-                                                    .fillMaxWidth()
-                                                    .height(playerContentPadding + 28.dp)
-                                                    .background(Brush.verticalGradient(0f to fade.copy(alpha = 0f), 0.6f to fade.copy(alpha = 0.92f), 1f to fade)),
-                                            )
+                                            // As listas desvanecem-se antes de chegarem ao mini-leitor.
+                                            if (playbackState.currentSong != null && route != MobileRoute.Wrapped) {
+                                                val fade = MaterialTheme.colorScheme.surface
+                                                Spacer(
+                                                    Modifier
+                                                        .align(Alignment.BottomCenter)
+                                                        .padding(bottom = routePadding.calculateBottomPadding())
+                                                        .fillMaxWidth()
+                                                        .height(playerContentPadding + 28.dp)
+                                                        .background(
+                                                            Brush.verticalGradient(
+                                                                0f to fade.copy(alpha = 0f),
+                                                                0.6f to fade.copy(alpha = 0.92f),
+                                                                1f to fade,
+                                                            ),
+                                                        ),
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1961,368 +1996,372 @@ fun MobileApp(
                         }
                     }
                 }
-            }
 
-            PopupContent(menuItem) { selection ->
-                MobileItemMenu(
-                    item = selection.item,
-                    queuePlaylistId = selection.queuePlaylistId,
-                    onShowSongDetails = { detailsSong = it },
-                    onError = onSwipeFeedback,
-                    removeFromPlaylist = selection.removeFromPlaylist,
-                    removeLabel = selection.removeLabel,
-                    onRenamePlaylist = { playlistEditor.show(it, deleting = false) },
-                    onDeletePlaylist = { playlistEditor.show(it, deleting = true) },
-                    database = database,
-                    playbackController = playbackController,
-                    playerSession = playerSession,
-                    listenTogetherManager = listenTogetherManager,
-                    downloadedSongIds = downloadedSongIds,
-                    onDownloadSong = { song -> downloadSongs(listOf(song)) },
-                    onRemoveDownloads = removeDownloads,
-                    onDownloadSongs = downloadSongs,
-                    onDownloadPlaylist = { id -> reportDownloads(Res.plurals.queued_downloads) { onDownloadPlaylist(id) } },
-                    onRemovePlaylistDownloads = { id, ids ->
-                        reportDownloads(Res.plurals.removed_downloads) { onRemovePlaylistDownloads(id, ids) }
-                    },
-                    onDismiss = { menuItem = null },
-                    onAddToPlaylist = playlistWorkflow::select,
-                    onOpenItem = ::openItem,
-                    onOpenArtist = { open(MobileRoute.Artist(it, "")) },
-                    onOpenAlbum = { id, title -> open(MobileRoute.Album(id, title)) },
-                    onCopyText = { text -> scope.launch { clipboard.setText(text) } },
-                    onShareText = playerServices::shareText,
-                    scope = scope,
-                )
-            }
+                PopupContent(menuItem) { selection ->
+                    MobileItemMenu(
+                        item = selection.item,
+                        queuePlaylistId = selection.queuePlaylistId,
+                        onShowSongDetails = { detailsSong = it },
+                        onError = onSwipeFeedback,
+                        removeFromPlaylist = selection.removeFromPlaylist,
+                        removeLabel = selection.removeLabel,
+                        onRenamePlaylist = { playlistEditor.show(it, deleting = false) },
+                        onDeletePlaylist = { playlistEditor.show(it, deleting = true) },
+                        database = database,
+                        playbackController = playbackController,
+                        playerSession = playerSession,
+                        listenTogetherManager = listenTogetherManager,
+                        downloadedSongIds = downloadedSongIds,
+                        onDownloadSong = { song -> downloadSongs(listOf(song)) },
+                        onRemoveDownloads = removeDownloads,
+                        onDownloadSongs = downloadSongs,
+                        onDownloadPlaylist = { id -> reportDownloads(Res.plurals.queued_downloads) { onDownloadPlaylist(id) } },
+                        onRemovePlaylistDownloads = { id, ids ->
+                            reportDownloads(Res.plurals.removed_downloads) { onRemovePlaylistDownloads(id, ids) }
+                        },
+                        onDismiss = { menuItem = null },
+                        onAddToPlaylist = playlistWorkflow::select,
+                        onOpenItem = ::openItem,
+                        onOpenArtist = { open(MobileRoute.Artist(it, "")) },
+                        onOpenAlbum = { id, title -> open(MobileRoute.Album(id, title)) },
+                        onCopyText = { text -> scope.launch { clipboard.setText(text) } },
+                        onShareText = playerServices::shareText,
+                        scope = scope,
+                    )
+                }
 
-            PopupContent(detailsSong) { song ->
-                val state by playbackController.presentationState.collectAsState(initial = playbackController.state.value)
-                MobileSongDetailsSheet(
-                    state = state,
-                    song = song,
-                    database = database,
-                    onDismiss = { detailsSong = null },
-                )
-            }
-            MobilePlaylistEditDialog(playlistEditor)
+                PopupContent(detailsSong) { song ->
+                    val state by playbackController.presentationState.collectAsState(initial = playbackController.state.value)
+                    MobileSongDetailsSheet(
+                        state = state,
+                        song = song,
+                        database = database,
+                        onDismiss = { detailsSong = null },
+                    )
+                }
+                MobilePlaylistEditDialog(playlistEditor)
 
-            PopupContent(videoLookup.failedVideoId) { videoId ->
-                AlertDialog(
-                    onDismissRequest = videoLookup::dismissFailure,
-                    title = { Text(stringResource(Res.string.error)) },
-                    text = { Text(stringResource(Res.string.playback_error_unable_to_play_link)) },
-                    confirmButton = {
-                        TextButton(
-                            onClick = { playVideo(videoId) },
-                            shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(Res.string.retry)) }
-                    },
-                    dismissButton = {
-                        TextButton(
-                            onClick = videoLookup::dismissFailure,
-                            shapes = ButtonDefaults.shapes(),
-                        ) { Text(stringResource(Res.string.cancel)) }
-                    },
-                )
-            }
+                PopupContent(videoLookup.failedVideoId) { videoId ->
+                    AlertDialog(
+                        onDismissRequest = videoLookup::dismissFailure,
+                        title = { Text(stringResource(Res.string.error)) },
+                        text = { Text(stringResource(Res.string.playback_error_unable_to_play_link)) },
+                        confirmButton = {
+                            TextButton(
+                                onClick = { playVideo(videoId) },
+                                shapes = ButtonDefaults.shapes(),
+                            ) { Text(stringResource(Res.string.retry)) }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = videoLookup::dismissFailure,
+                                shapes = ButtonDefaults.shapes(),
+                            ) { Text(stringResource(Res.string.cancel)) }
+                        },
+                    )
+                }
 
-            if (playlistWorkflow.song != null || playlistWorkflow.creating) {
-                MobilePlaylistActions(playlistWorkflow, database)
-            }
+                if (playlistWorkflow.song != null || playlistWorkflow.creating) {
+                    MobilePlaylistActions(playlistWorkflow, database)
+                }
 
-            YouTubeSyncSnackbar(snackbarHostState)
-            PopupVisibility(visible = YouTubeSessionState.showExpiredSessionNotice.collectAsState().value) {
-                AlertDialog(
-                    onDismissRequest = YouTubeSessionState::dismissExpiredSessionNotice,
-                    title = { Text(stringResource(Res.string.youtube_session_expired_title)) },
-                    text = { Text(stringResource(Res.string.youtube_session_expired_message)) },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                YouTubeSessionState.dismissExpiredSessionNotice()
-                                open(MobileRoute.Login(isSwitchingChannel = false))
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(Res.string.action_login))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = YouTubeSessionState::dismissExpiredSessionNotice, shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(Res.string.action_not_now))
-                        }
-                    },
-                )
-            }
-            PopupVisibility(
-                visible =
-                    ScrobbleSessions.showLastFmExpiredNotice.collectAsState().value &&
-                        !YouTubeSessionState.showExpiredSessionNotice.collectAsState().value,
-            ) {
-                AlertDialog(
-                    onDismissRequest = ScrobbleSessions::dismissLastFmExpiredNotice,
-                    title = { Text(stringResource(Res.string.lastfm_session_expired_title)) },
-                    text = { Text(stringResource(Res.string.lastfm_session_expired_description)) },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                ScrobbleSessions.dismissLastFmExpiredNotice()
-                                open(MobileRoute.Settings(initialPage = SettingsPageId.SCROBBLING))
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(Res.string.action_login))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = ScrobbleSessions::dismissLastFmExpiredNotice, shapes = ButtonDefaults.shapes()) {
-                            Text(stringResource(Res.string.action_not_now))
-                        }
-                    },
-                )
-            }
-
-            SupportPrompt()
-
-            PopupVisibility(visible = showContinuePlaybackPrompt) {
-                AlertDialog(
-                    onDismissRequest = {
-                        Settings.shared.pendingContinuePlayback = false
-                        showContinuePlaybackPrompt = false
-                    },
-                    title = { Text(stringResource(Res.string.continue_playback_title)) },
-                    text = {
-                        Text(
-                            stringResource(
-                                Res.string.continue_playback_message,
-                                playerState.currentSong?.title.orEmpty(),
-                            ),
-                        )
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                Settings.shared.pendingContinuePlayback = false
-                                showContinuePlaybackPrompt = false
-                                if (!playerState.isPlaying) {
-                                    playbackController.togglePlayPause()
-                                }
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(Res.string.play))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(
-                            onClick = {
-                                Settings.shared.pendingContinuePlayback = false
-                                showContinuePlaybackPrompt = false
-                            },
-                            shapes = ButtonDefaults.shapes(),
-                        ) {
-                            Text(stringResource(Res.string.action_not_now))
-                        }
-                    },
-                )
-            }
-
-            if (playbackState.currentSong != null && miniPlayerBounds != null && currentRoute != MobileRoute.Wrapped) {
-                var playerRootOffset by remember { mutableStateOf(Offset.Zero) }
-                BoxWithConstraints(
-                    Modifier.fillMaxSize().onGloballyPositioned { playerRootOffset = it.positionInRoot() },
+                YouTubeSyncSnackbar(snackbarHostState)
+                PopupVisibility(visible = YouTubeSessionState.showExpiredSessionNotice.collectAsState().value) {
+                    AlertDialog(
+                        onDismissRequest = YouTubeSessionState::dismissExpiredSessionNotice,
+                        title = { Text(stringResource(Res.string.youtube_session_expired_title)) },
+                        text = { Text(stringResource(Res.string.youtube_session_expired_message)) },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    YouTubeSessionState.dismissExpiredSessionNotice()
+                                    open(MobileRoute.Login(isSwitchingChannel = false))
+                                },
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.action_login))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = YouTubeSessionState::dismissExpiredSessionNotice, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(Res.string.action_not_now))
+                            }
+                        },
+                    )
+                }
+                PopupVisibility(
+                    visible =
+                        ScrobbleSessions.showLastFmExpiredNotice.collectAsState().value &&
+                            !YouTubeSessionState.showExpiredSessionNotice.collectAsState().value,
                 ) {
-                    val density = LocalDensity.current
-                    val playerWidth = maxWidth
-                    val collapsedBounds = miniPlayerBounds!!
-                    val collapsedBound = maxHeight - with(density) { (collapsedBounds.top - playerRootOffset.y).toDp() }
-                    val collapsedLeft = with(density) { (collapsedBounds.left - playerRootOffset.x).toDp() }.coerceIn(0.dp, playerWidth)
-                    val collapsedRight =
-                        (playerWidth - with(density) { (collapsedBounds.right - playerRootOffset.x).toDp() }).coerceIn(0.dp, playerWidth)
-                    val sheetState =
-                        rememberBottomSheetState(
-                            dismissedBound = 0.dp,
-                            collapsedBound = collapsedBound.coerceIn(0.dp, maxHeight),
-                            expandedBound = maxHeight,
-                            initialAnchor = COLLAPSED_ANCHOR,
-                        )
-                    LaunchedEffect(sheetState) {
-                        snapshotFlow { sheetState.targetAnchor }.drop(1).collect { anchor ->
-                            showPlayer = anchor == EXPANDED_ANCHOR
+                    AlertDialog(
+                        onDismissRequest = ScrobbleSessions::dismissLastFmExpiredNotice,
+                        title = { Text(stringResource(Res.string.lastfm_session_expired_title)) },
+                        text = { Text(stringResource(Res.string.lastfm_session_expired_description)) },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    ScrobbleSessions.dismissLastFmExpiredNotice()
+                                    open(MobileRoute.Settings(initialPage = SettingsPageId.SCROBBLING))
+                                },
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.action_login))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = ScrobbleSessions::dismissLastFmExpiredNotice, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(Res.string.action_not_now))
+                            }
+                        },
+                    )
+                }
+
+                SupportPrompt()
+
+                PopupVisibility(visible = showContinuePlaybackPrompt) {
+                    AlertDialog(
+                        onDismissRequest = {
+                            Settings.shared.pendingContinuePlayback = false
+                            showContinuePlaybackPrompt = false
+                        },
+                        title = { Text(stringResource(Res.string.continue_playback_title)) },
+                        text = {
+                            Text(
+                                stringResource(
+                                    Res.string.continue_playback_message,
+                                    playerState.currentSong?.title.orEmpty(),
+                                ),
+                            )
+                        },
+                        confirmButton = {
+                            TextButton(
+                                onClick = {
+                                    Settings.shared.pendingContinuePlayback = false
+                                    showContinuePlaybackPrompt = false
+                                    if (!playerState.isPlaying) {
+                                        playbackController.togglePlayPause()
+                                    }
+                                },
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.play))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(
+                                onClick = {
+                                    Settings.shared.pendingContinuePlayback = false
+                                    showContinuePlaybackPrompt = false
+                                },
+                                shapes = ButtonDefaults.shapes(),
+                            ) {
+                                Text(stringResource(Res.string.action_not_now))
+                            }
+                        },
+                    )
+                }
+
+                if (playbackState.currentSong != null && miniPlayerBounds != null && currentRoute != MobileRoute.Wrapped) {
+                    var playerRootOffset by remember { mutableStateOf(Offset.Zero) }
+                    BoxWithConstraints(
+                        Modifier.fillMaxSize().onGloballyPositioned { playerRootOffset = it.positionInRoot() },
+                    ) {
+                        val density = LocalDensity.current
+                        val playerWidth = maxWidth
+                        val collapsedBounds = miniPlayerBounds!!
+                        val collapsedBound = maxHeight - with(density) { (collapsedBounds.top - playerRootOffset.y).toDp() }
+                        val collapsedLeft = with(density) { (collapsedBounds.left - playerRootOffset.x).toDp() }.coerceIn(0.dp, playerWidth)
+                        val collapsedRight =
+                            (
+                                playerWidth -
+                                    with(
+                                        density,
+                                    ) { (collapsedBounds.right - playerRootOffset.x).toDp() }
+                            ).coerceIn(0.dp, playerWidth)
+                        val sheetState =
+                            rememberBottomSheetState(
+                                dismissedBound = 0.dp,
+                                collapsedBound = collapsedBound.coerceIn(0.dp, maxHeight),
+                                expandedBound = maxHeight,
+                                initialAnchor = COLLAPSED_ANCHOR,
+                            )
+                        LaunchedEffect(sheetState) {
+                            snapshotFlow { sheetState.targetAnchor }.drop(1).collect { anchor ->
+                                showPlayer = anchor == EXPANDED_ANCHOR
+                            }
                         }
-                    }
-                    val hapticManager = rememberMetrolistHaptics()
-                    LaunchedEffect(showPlayer) {
-                        if (showPlayer && sheetState.targetAnchor != EXPANDED_ANCHOR) {
-                            sheetState.expandSoft()
-                        } else if (!showPlayer && sheetState.targetAnchor == EXPANDED_ANCHOR) {
-                            // A dismissal also clears showPlayer; collapsing here would cancel it.
-                            sheetState.collapseSoft()
+                        val hapticManager = rememberMetrolistHaptics()
+                        LaunchedEffect(showPlayer) {
+                            if (showPlayer && sheetState.targetAnchor != EXPANDED_ANCHOR) {
+                                sheetState.expandSoft()
+                            } else if (!showPlayer && sheetState.targetAnchor == EXPANDED_ANCHOR) {
+                                // A dismissal also clears showPlayer; collapsing here would cancel it.
+                                sheetState.collapseSoft()
+                            }
                         }
-                    }
-                    SideEffect { playerSheetSettled = sheetState.isSettledExpanded }
-                    DisposableEffect(Unit) {
-                        onDispose {
-                            playerSheetSettled = false
-                            playerSheetCoversSnackbars = false
+                        SideEffect { playerSheetSettled = sheetState.isSettledExpanded }
+                        DisposableEffect(Unit) {
+                            onDispose {
+                                playerSheetSettled = false
+                                playerSheetCoversSnackbars = false
+                            }
                         }
-                    }
-                    val playerPlatform =
-                        remember(
-                            database,
-                            downloadSongs,
-                            removeDownloads,
-                            listenTogetherManager,
-                            touchExplorationEnabled,
-                            lyricsShareAction,
-                            deviceConnectManager,
-                            playbackController,
-                        ) {
-                            MobilePlayerPlatform(
+                        val playerPlatform =
+                            remember(
                                 database,
                                 downloadSongs,
                                 removeDownloads,
-                                playlistWorkflow::select,
                                 listenTogetherManager,
                                 touchExplorationEnabled,
                                 lyricsShareAction,
                                 deviceConnectManager,
-                                supportsCasting = playbackController.supportsCasting,
-                            )
+                                playbackController,
+                            ) {
+                                MobilePlayerPlatform(
+                                    database,
+                                    downloadSongs,
+                                    removeDownloads,
+                                    playlistWorkflow::select,
+                                    listenTogetherManager,
+                                    touchExplorationEnabled,
+                                    lyricsShareAction,
+                                    deviceConnectManager,
+                                    supportsCasting = playbackController.supportsCasting,
+                                )
+                            }
+                        val playerUiState by playerViewModel.uiState.collectAsState()
+                        val expandedPlayerVisible by remember(sheetState) {
+                            derivedStateOf { sheetState.progress > 0f && !sheetState.isCollapsed }
                         }
-                    val playerUiState by playerViewModel.uiState.collectAsState()
-                    val expandedPlayerVisible by remember(sheetState) {
-                        derivedStateOf { sheetState.progress > 0f && !sheetState.isCollapsed }
-                    }
-                    SideEffect { playerSheetCoversSnackbars = expandedPlayerVisible }
-                    IosPlayerVisibilityEffect(
-                        expandedPlayerVisible = expandedPlayerVisible,
-                        lyricsVisible = playerUiState.isLyricsVisible,
-                        lyricsFullscreenVisible = playerUiState.isLyricsVisible && playerUiState.isLyricsExpanded,
-                        isPlaying = playerUiState.isPlaying,
-                    )
-                    CompositionLocalProvider(
-                        LocalContentObscured provides false,
-                        LocalPlayerSession provides playerSession,
-                        LocalPlayerPlatform provides playerPlatform,
-                    ) {
-                        BottomSheet(
-                            state = sheetState,
-                            modifier =
-                                Modifier.drawWithContent {
-                                    val bottom =
-                                        if (sheetState.progress <= 0f) {
-                                            collapsedBounds.bottom - playerRootOffset.y
-                                        } else {
-                                            size.height
-                                        }
-                                    clipRect(bottom = bottom.coerceIn(0f, size.height)) {
-                                        this@drawWithContent.drawContent()
-                                    }
-                                },
-                            collapsedHeaderHeight = miniPlayerHeight,
-                            prepareDismissal = {
-                                playbackController.prepareDismissal()?.let { stopDismissedPlayback ->
-                                    {
-                                        // A track change during the swipe makes the stop stale; bring the new track's mini player back.
-                                        if (stopDismissedPlayback()) {
-                                            hapticManager.perform(HapticEvent.CONFIRM)
-                                        } else {
-                                            sheetState.collapseSoft()
-                                        }
-                                    }
-                                }
-                            },
-                            isCollapsedContentClickable = false,
-                            preserveContentWhenCollapsed = true,
-                            morphCollapsedContainer = true,
-                            collapsedContent = {
-                                val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-                                val miniPlayerActive = !sheetState.isExpanded && lifecycleState == Lifecycle.State.RESUMED
-                                val positionMs = playerSession.currentPosition.collectWhilePlayerActive(miniPlayerActive)
-                                val song = playbackState.currentSong
-                                val isLiked = SongLikeState.isLikedAsState(song.id)
-                                Box(
-                                    Modifier.absolutePadding(
-                                        left = collapsedLeft,
-                                        right = collapsedRight,
-                                    ),
-                                ) {
-                                    MelodiaMiniPlayer(
-                                        song = song,
-                                        isPlaying = playbackState.isPlaying,
-                                        isLoading = playbackState.isLoading,
-                                        progress = {
-                                            if (playbackState.durationMs > 0) {
-                                                (positionMs.value.toFloat() / playbackState.durationMs).coerceIn(0f, 1f)
-                                            } else {
-                                                0f
-                                            }
-                                        },
-                                        isLiked = isLiked,
-                                        onLike = { SongLikeState.toggleLike(song) },
-                                        onTogglePlay = playbackController::togglePlayPause,
-                                        onSkipNext = playbackController::skipToNext,
-                                        onSkipPrevious = playbackController::skipToPreviousTrack,
-                                        canSkipNext = !isListenTogetherGuest && playbackController.canSkipNext,
-                                        canSkipPrevious = !isListenTogetherGuest && playbackController.canSkipPrevious,
-                                        playbackEnabled = !isListenTogetherGuest,
-                                        onExpand = { setPlayerVisible(true) },
-                                    )
-                                }
-                            },
+                        SideEffect { playerSheetCoversSnackbars = expandedPlayerVisible }
+                        IosPlayerVisibilityEffect(
+                            expandedPlayerVisible = expandedPlayerVisible,
+                            lyricsVisible = playerUiState.isLyricsVisible,
+                            lyricsFullscreenVisible = playerUiState.isLyricsVisible && playerUiState.isLyricsExpanded,
+                            isPlaying = playerUiState.isPlaying,
+                        )
+                        CompositionLocalProvider(
+                            LocalContentObscured provides false,
+                            LocalPlayerSession provides playerSession,
+                            LocalPlayerPlatform provides playerPlatform,
                         ) {
-                            MelodiaPlayer(
-                                viewModel = playerViewModel,
-                                visible = expandedPlayerVisible,
-                                onClose = { setPlayerVisible(false) },
-                                onNavigateToListenTogether = {
-                                    showPlayer = false
-                                    open(MobileRoute.ListenTogether())
+                            BottomSheet(
+                                state = sheetState,
+                                modifier =
+                                    Modifier.drawWithContent {
+                                        val bottom =
+                                            if (sheetState.progress <= 0f) {
+                                                collapsedBounds.bottom - playerRootOffset.y
+                                            } else {
+                                                size.height
+                                            }
+                                        clipRect(bottom = bottom.coerceIn(0f, size.height)) {
+                                            this@drawWithContent.drawContent()
+                                        }
+                                    },
+                                collapsedHeaderHeight = miniPlayerHeight,
+                                prepareDismissal = {
+                                    playbackController.prepareDismissal()?.let { stopDismissedPlayback ->
+                                        {
+                                            // A track change during the swipe makes the stop stale; bring the new track's mini player back.
+                                            if (stopDismissedPlayback()) {
+                                                hapticManager.perform(HapticEvent.CONFIRM)
+                                            } else {
+                                                sheetState.collapseSoft()
+                                            }
+                                        }
+                                    }
                                 },
-                                onNavigateToArtist = { artistId ->
-                                    showPlayer = false
-                                    open(
-                                        MobileRoute.Artist(
-                                            artistId,
-                                            playerState.currentSong
-                                                ?.artists
-                                                ?.firstOrNull { it.id == artistId }
-                                                ?.name ?: "",
+                                isCollapsedContentClickable = false,
+                                preserveContentWhenCollapsed = true,
+                                morphCollapsedContainer = true,
+                                collapsedContent = {
+                                    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+                                    val miniPlayerActive = !sheetState.isExpanded && lifecycleState == Lifecycle.State.RESUMED
+                                    val positionMs = playerSession.currentPosition.collectWhilePlayerActive(miniPlayerActive)
+                                    val song = playbackState.currentSong
+                                    val isLiked = SongLikeState.isLikedAsState(song.id)
+                                    Box(
+                                        Modifier.absolutePadding(
+                                            left = collapsedLeft,
+                                            right = collapsedRight,
                                         ),
-                                    )
+                                    ) {
+                                        MelodiaMiniPlayer(
+                                            song = song,
+                                            isPlaying = playbackState.isPlaying,
+                                            isLoading = playbackState.isLoading,
+                                            progress = {
+                                                if (playbackState.durationMs > 0) {
+                                                    (positionMs.value.toFloat() / playbackState.durationMs).coerceIn(0f, 1f)
+                                                } else {
+                                                    0f
+                                                }
+                                            },
+                                            isLiked = isLiked,
+                                            onLike = { SongLikeState.toggleLike(song) },
+                                            onTogglePlay = playbackController::togglePlayPause,
+                                            onSkipNext = playbackController::skipToNext,
+                                            onSkipPrevious = playbackController::skipToPreviousTrack,
+                                            canSkipNext = !isListenTogetherGuest && playbackController.canSkipNext,
+                                            canSkipPrevious = !isListenTogetherGuest && playbackController.canSkipPrevious,
+                                            playbackEnabled = !isListenTogetherGuest,
+                                            onExpand = { setPlayerVisible(true) },
+                                        )
+                                    }
                                 },
-                                onNavigateToAlbum = { albumId ->
-                                    showPlayer = false
-                                    open(
-                                        MobileRoute.Album(
-                                            albumId,
-                                            playerState.currentSong?.album?.name ?: (playerState.currentSong?.title ?: ""),
-                                        ),
-                                    )
-                                },
-                            )
+                            ) {
+                                MelodiaPlayer(
+                                    viewModel = playerViewModel,
+                                    visible = expandedPlayerVisible,
+                                    onClose = { setPlayerVisible(false) },
+                                    onNavigateToListenTogether = {
+                                        showPlayer = false
+                                        open(MobileRoute.ListenTogether())
+                                    },
+                                    onNavigateToArtist = { artistId ->
+                                        showPlayer = false
+                                        open(
+                                            MobileRoute.Artist(
+                                                artistId,
+                                                playerState.currentSong
+                                                    ?.artists
+                                                    ?.firstOrNull { it.id == artistId }
+                                                    ?.name ?: "",
+                                            ),
+                                        )
+                                    },
+                                    onNavigateToAlbum = { albumId ->
+                                        showPlayer = false
+                                        open(
+                                            MobileRoute.Album(
+                                                albumId,
+                                                playerState.currentSong?.album?.name ?: (playerState.currentSong?.title ?: ""),
+                                            ),
+                                        )
+                                    },
+                                )
+                            }
                         }
-                    }
-                    if (expandedPlayerVisible) {
-                        PlaylistSnackbarHost(
-                            hostState = snackbarHostState,
-                            modifier =
-                                Modifier
-                                    .align(Alignment.TopCenter)
-                                    .windowInsetsPadding(
-                                        WindowInsets.statusBars.union(
-                                            WindowInsets.displayCutout.only(WindowInsetsSides.Top),
-                                        ),
-                                    ).padding(top = 12.dp, start = 16.dp, end = 16.dp)
-                                    .zIndex(100f),
-                        ) { snackbarData ->
-                            DynamicNotificationPill(snackbarData)
+                        if (expandedPlayerVisible) {
+                            PlaylistSnackbarHost(
+                                hostState = snackbarHostState,
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.TopCenter)
+                                        .windowInsetsPadding(
+                                            WindowInsets.statusBars.union(
+                                                WindowInsets.displayCutout.only(WindowInsetsSides.Top),
+                                            ),
+                                        ).padding(top = 12.dp, start = 16.dp, end = 16.dp)
+                                        .zIndex(100f),
+                            ) { snackbarData ->
+                                DynamicNotificationPill(snackbarData)
+                            }
                         }
                     }
                 }
-            }
             }
         }
     }

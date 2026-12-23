@@ -48,6 +48,9 @@ import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.*
 import com.metrolist.shared.ui.components.BasicAlertDialog
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaSlider
+import com.metrolist.shared.ui.melodia.headingColor
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import kotlinx.coroutines.cancel
 import org.jetbrains.compose.resources.stringResource
@@ -87,23 +90,27 @@ internal fun SettingsSliderDialog(
             Text(
                 item.sliderValueFormatter?.invoke(value) ?: value.roundToInt().toString(),
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary,
+                color = MaterialTheme.colorScheme.headingColor,
             )
             val sliderState = rememberSliderState(value = value, steps = item.sliderSteps, trackRange = range)
             sliderState.value = value
             item.sliderPreview?.invoke(value)
-            Slider(
-                state = sliderState,
-                onValueChange = { value = it },
-                modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth(),
-                track = { state ->
-                    SliderDefaults.Track(
-                        sliderState = state,
-                        drawTick = { _, _ -> },
-                        drawStopIndicator = null,
-                    )
-                },
-            )
+            if (!LocalUseDesktopUi.current) {
+                MelodiaSlider(sliderState, { value = it }, Modifier.fillMaxWidth())
+            } else {
+                Slider(
+                    state = sliderState,
+                    onValueChange = { value = it },
+                    modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth(),
+                    track = { state ->
+                        SliderDefaults.Track(
+                            sliderState = state,
+                            drawTick = { _, _ -> },
+                            drawStopIndicator = null,
+                        )
+                    },
+                )
+            }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(Res.string.cancel)) }
                 TextButton(

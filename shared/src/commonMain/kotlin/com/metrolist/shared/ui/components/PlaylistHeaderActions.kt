@@ -102,7 +102,14 @@ internal fun HeaderPlaybackButtons(
 ) {
     if (!LocalUseDesktopUi.current) {
         Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
-            MelodiaIconButton(MetrolistIcons.Rounded.Shuffle, shuffleLabel, onShuffle, tint = MelodiaColors.Muted, iconSize = 26.dp, enabled = enabled)
+            MelodiaIconButton(
+                MetrolistIcons.Rounded.Shuffle,
+                shuffleLabel,
+                onShuffle,
+                tint = MelodiaColors.Muted,
+                iconSize = 26.dp,
+                enabled = enabled,
+            )
             MelodiaPlayButton(false, playLabel, onPlayAll, size = 52.dp, background = MelodiaColors.Accent, enabled = enabled)
         }
         return

@@ -60,6 +60,8 @@ import com.metrolist.shared.storage.storageUsageFraction
 import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaSlider
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import org.jetbrains.compose.resources.stringResource
@@ -290,13 +292,26 @@ fun StorageSliderRow(
                 var draft by remember { mutableStateOf(value) }
                 val sliderState = remember(steps) { SliderState(value = draft, trackRange = 0f..steps.toFloat(), steps = steps - 1) }
                 sliderState.value = draft
-                Slider(
-                    state = sliderState,
-                    onValueChange = { draft = it },
-                    onValueChangeFinished = { onValueChangeFinished(draft) },
-                    enabled = enabled,
-                    modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth().semantics { contentDescription = title },
-                )
+                if (!LocalUseDesktopUi.current) {
+                    MelodiaSlider(
+                        sliderState,
+                        { draft = it },
+                        Modifier.fillMaxWidth().semantics {
+                            contentDescription =
+                                title
+                        },
+                        enabled,
+                        { onValueChangeFinished(draft) },
+                    )
+                } else {
+                    Slider(
+                        state = sliderState,
+                        onValueChange = { draft = it },
+                        onValueChangeFinished = { onValueChangeFinished(draft) },
+                        enabled = enabled,
+                        modifier = Modifier.retainPlaybackKeyFocus().fillMaxWidth().semantics { contentDescription = title },
+                    )
+                }
             }
         }
     }

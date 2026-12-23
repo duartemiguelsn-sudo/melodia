@@ -21,6 +21,16 @@ val MetrolistShapes =
         extraLarge = RoundedCornerShape(32.dp),
     )
 
+/** No telemóvel os cantos são discretos: caixas muito redondas é o que dá ar de app genérica. */
+val MelodiaShapes =
+    Shapes(
+        extraSmall = RoundedCornerShape(4.dp),
+        small = RoundedCornerShape(6.dp),
+        medium = RoundedCornerShape(8.dp),
+        large = RoundedCornerShape(8.dp),
+        extraLarge = RoundedCornerShape(12.dp),
+    )
+
 private val LegacySmallThumbnailShape = RoundedCornerShape(4.dp)
 private val EnhancedSmallThumbnailShape = RoundedCornerShape(4.dp)
 private val LegacyThumbnailShape = RoundedCornerShape(6.dp)
@@ -46,6 +56,14 @@ fun <T> uiEnhanced(
     legacy: T,
     enhanced: T,
 ): T = if (Settings.shared.uiEnhancements) enhanced else legacy
+
+/** Ligado pelo tema no telemóvel: todas as capas têm o mesmo canto. */
+internal var phoneCovers = false
+
+fun coverCorner(
+    legacy: Dp,
+    enhanced: Dp,
+): Dp = if (phoneCovers) 4.dp else uiEnhanced(legacy, enhanced)
 
 fun gridCellShape(): RoundedCornerShape = uiEnhanced(LegacyGridCellShape, EnhancedThumbnailShape)
 

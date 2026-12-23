@@ -144,7 +144,7 @@ fun MelodiaShell(
                     .width(drawerWidth)
                     .fillMaxHeight()
                     .graphicsLayer { translationX = drawerWidth.toPx() * (open.value - 1f) }
-                    .background(Color(0xFF1F1F1F))
+                    .background(MelodiaColors.Background)
                     .then(drag)
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .verticalScroll(rememberScrollState())
@@ -153,28 +153,47 @@ fun MelodiaShell(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
                         .pressable(pressedScale = 0.98f, onClick = onAccount)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MelodiaColors.Raised)
-                        .padding(12.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 20.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     MelodiaAvatar(accountImageUrl, accountName, onAccount, Modifier.size(48.dp))
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text(accountName, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        accountHint?.let { Text(it, color = MelodiaColors.Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        Text(
+                            accountName,
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        accountHint?.let {
+                            Text(
+                                it,
+                                color = MelodiaColors.Muted,
+                                fontSize = 13.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
-                Spacer(Modifier.height(16.dp))
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.1f)))
+                Spacer(Modifier.height(12.dp))
                 drawerActions.forEach { action ->
                     PressRow({
                         onDrawerChange(false)
                         action.onClick()
                     }) {
                         Icon(action.icon, null, tint = Color.White, modifier = Modifier.size(24.dp))
-                        Text(action.label, color = Color.White, fontSize = 16.sp, modifier = Modifier.padding(start = 16.dp))
+                        Text(
+                            action.label,
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(start = 16.dp),
+                        )
                     }
                 }
             }
@@ -195,7 +214,7 @@ private fun PressRow(
             .fillMaxWidth()
             .background(if (pressed) Color.Black.copy(alpha = 0.45f) else Color.Transparent)
             .clickable(source, null, onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 13.dp),
+            .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) { content() }
 }
@@ -217,7 +236,12 @@ private fun CreateMenu(
                 Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.65f))
-                    .clickable(remember { MutableInteractionSource() }, null, onClickLabel = stringResource(Res.string.close), onClick = onDismiss),
+                    .clickable(
+                        remember { MutableInteractionSource() },
+                        null,
+                        onClickLabel = stringResource(Res.string.close),
+                        onClick = onDismiss,
+                    ),
             )
         }
         AnimatedVisibility(

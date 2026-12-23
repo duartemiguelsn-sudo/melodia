@@ -30,3 +30,22 @@ internal fun materialSymbol(
             )
             clearGroup()
         }.build()
+
+/** Phosphor Icons (MIT): traço fino e pontas redondas, numa grelha de 256. */
+internal fun phosphorIcon(
+    name: String,
+    pathData: String,
+    autoMirror: Boolean = false,
+): ImageVector =
+    ImageVector
+        .Builder(
+            name = name,
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 256f,
+            viewportHeight = 256f,
+            autoMirror = autoMirror,
+        ).addPath(
+            pathData = PathParser().parsePathString(pathData).toNodes(),
+            fill = SolidColor(Color.Black),
+        ).build()

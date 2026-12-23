@@ -2,6 +2,9 @@ package com.metrolist.shared.api
 
 import com.metrolist.shared.api.YouTubeResponseParser.findFirstObject
 import com.metrolist.shared.api.YouTubeResponseParser.parseItem
+import com.metrolist.shared.model.ArtistItem
+import com.metrolist.shared.model.ArtistTiny
+import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.model.YTItem
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -66,6 +69,14 @@ internal object YouTubeSearchParser {
         return JsonObject(this + ("runs" to JsonArray(metadataRuns)))
     }
 
+    /** Dentro do cartão de um artista, as músicas trazem só o tipo («Música») onde devia estar o artista. */
+    internal fun YTItem.withCardArtist(card: YTItem?): YTItem =
+        if (card is ArtistItem && this is SongItem && artists.all { it.id.isNullOrBlank() }) {
+            copy(artists = listOf(ArtistTiny(id = card.id, name = card.title, thumbnail = card.thumbnail)))
+        } else {
+            this
+        }
+
     internal suspend fun parseSearchResponse(
         response: JsonObject,
         completeCardItem: suspend (YTItem) -> YTItem = { it },
@@ -105,7 +116,7 @@ internal object YouTubeSearchParser {
 
                 cardShelf["contents"]?.jsonArray?.forEach { item ->
                     val ytItem = parseItem(item.jsonObject)
-                    if (ytItem != null) items.add(ytItem)
+                    if (ytItem != null) items.add(ytItem.withCardArtist(cardItem))
                 }
                 return@forEach
             }

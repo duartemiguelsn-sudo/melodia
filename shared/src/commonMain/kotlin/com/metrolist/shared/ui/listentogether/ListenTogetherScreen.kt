@@ -263,7 +263,10 @@ import com.metrolist.shared.ui.components.Dialog
 import com.metrolist.shared.ui.components.DropdownMenu
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaChip
+import com.metrolist.shared.ui.melodia.headingColor
 import com.metrolist.shared.ui.navigation.AdaptivePanes
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.hasRoomForTwoPanes
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.navigation.rememberHingeSplitState
@@ -1108,14 +1111,16 @@ private fun TabHeading(
     hint: String,
 ) {
     Column(
-        modifier = Modifier.padding(top = 16.dp),
+        modifier = Modifier.padding(top = if (LocalUseDesktopUi.current) 16.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.ExtraBold,
-        )
+        if (LocalUseDesktopUi.current) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold,
+            )
+        }
         Text(
             text = hint,
             style = MaterialTheme.typography.bodyMedium,
@@ -1134,11 +1139,15 @@ private fun ExpressiveButton(
 ) {
     Button(
         onClick = onClick,
-        modifier = modifier.heightIn(min = ButtonDefaults.MediumContainerHeight).tvFocusHighlight(CircleShape),
+        modifier =
+            modifier
+                .heightIn(
+                    min = if (LocalUseDesktopUi.current) ButtonDefaults.MediumContainerHeight else 48.dp,
+                ).tvFocusHighlight(CircleShape),
         enabled = enabled,
         shapes = ButtonDefaults.shapes(),
         colors = colors,
-        contentPadding = ButtonDefaults.MediumContentPadding,
+        contentPadding = if (LocalUseDesktopUi.current) ButtonDefaults.MediumContentPadding else PaddingValues(horizontal = 24.dp),
     ) {
         ProvideTextStyle(MaterialTheme.typography.titleMedium) { content() }
     }
@@ -1166,6 +1175,15 @@ private fun HeroHeader(
     compact: Boolean,
     onIconDoubleTap: (() -> Unit)?,
 ) {
+    if (!LocalUseDesktopUi.current) {
+        Text(
+            stringResource(Res.string.listen_together),
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+        return
+    }
     val cookie = MaterialShapes.Cookie9Sided.toPolygonShape()
     val currentDoubleTap by rememberUpdatedState(onIconDoubleTap)
     Row(
@@ -1229,11 +1247,11 @@ private fun UsernameRow(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(if (LocalUseDesktopUi.current) 24.dp else 0.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = if (LocalUseDesktopUi.current) 16.dp else 0.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -1334,6 +1352,13 @@ private fun HostJoinTabs(
     onSelectHost: () -> Unit,
     onSelectJoin: () -> Unit,
 ) {
+    if (!LocalUseDesktopUi.current) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MelodiaChip(stringResource(Res.string.listen_together_host_action), !joinSelected, onSelectHost)
+            MelodiaChip(stringResource(Res.string.listen_together_join_tab), joinSelected, onSelectJoin)
+        }
+        return
+    }
     Row(
         modifier =
             Modifier
@@ -1526,7 +1551,7 @@ private fun SectionTitle(title: String) {
         text = title,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.headingColor,
         modifier = Modifier.padding(start = 4.dp),
     )
 }

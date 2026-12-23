@@ -341,7 +341,13 @@ fun SearchBar(
                             Modifier
                                 .fillMaxWidth()
                                 .focusRequester(focusRequester),
-                        placeholder = { Text(stringResource(Res.string.melodia_search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        placeholder = {
+                            Text(
+                                stringResource(Res.string.melodia_search_hint),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
                         leadingIcon = {
                             if (isQuerySubmitted) {
                                 IconButton(onClick = onBack, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {

@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaSwitch
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 
 @Composable
 fun ExpressiveSwitch(
@@ -23,6 +25,20 @@ fun ExpressiveSwitch(
     enabled: Boolean = true,
 ) {
     val haptics = rememberMetrolistHaptics()
+    if (!LocalUseDesktopUi.current) {
+        MelodiaSwitch(
+            checked,
+            onCheckedChange?.let { onChange ->
+                { value ->
+                    haptics.toggle(value)
+                    onChange(value)
+                }
+            },
+            modifier,
+            enabled,
+        )
+        return
+    }
     Switch(
         checked = checked,
         onCheckedChange =

@@ -24,10 +24,12 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.theme.ComponentShapes
 import com.metrolist.shared.ui.tv.tvFocusHighlight
@@ -53,6 +55,10 @@ internal fun Material3MenuGroupItem(
     index: Int,
     count: Int,
 ) {
+    if (!LocalUseDesktopUi.current) {
+        Material3MenuItemRow(item = item, shape = RectangleShape)
+        return
+    }
     val shape =
         when {
             count == 1 -> ComponentShapes.MenuGroupShape
