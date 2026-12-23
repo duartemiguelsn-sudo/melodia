@@ -2936,4 +2936,8 @@
     <string name="melodia_playlist_hint">Cria uma lista com as tuas músicas</string>
     <string name="melodia_together_hint">Ouve ao mesmo tempo que os teus amigos</string>
     <string name="melodia_account_hint">Iniciar sessão ou trocar de conta</string>
+    <string name="melodia_about_artist">Perfil do artista</string>
+    <string name="melodia_credits">Créditos</string>
+    <string name="melodia_credits_artist">Artista</string>
+    <string name="melodia_credits_writers">Composição e letra</string>
 </resources>

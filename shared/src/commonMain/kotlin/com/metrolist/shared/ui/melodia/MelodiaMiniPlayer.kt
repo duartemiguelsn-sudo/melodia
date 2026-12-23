@@ -85,7 +85,7 @@ fun MelodiaMiniPlayer(
     modifier: Modifier = Modifier,
 ) {
     val seed = rememberArtworkSeedColor(song.thumbnail)
-    val color by animateColorAsState(coverTint(seed).darker(0.25f), tween(400))
+    val color by animateColorAsState(coverTint(seed).darker(0.12f), tween(400))
     val scope = rememberCoroutineScope()
     val haptics = rememberMetrolistHaptics()
     val offset = remember { Animatable(0f) }
@@ -160,9 +160,9 @@ fun MelodiaMiniPlayer(
                     Text(
                         song.title,
                         color = Color.White,
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        lineHeight = 18.sp,
+                        fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

@@ -82,7 +82,7 @@ fun coverTint(seed: Color?): Color {
     // Capas a preto e branco não têm cor própria: ficam cinzentas.
     if (seed == null || seed == ArtworkFallbackSeedColor) return Color(0xFF535353)
     val (hue, saturation, value) = seed.toHsv()
-    return Color.hsv(hue, saturation.coerceIn(0f, 0.62f), value.coerceIn(0.30f, 0.50f))
+    return Color.hsv(hue, saturation.coerceIn(0f, 0.62f), value.coerceIn(0.38f, 0.52f))
 }
 
 fun Color.darker(amount: Float): Color = lerp(this, Color.Black, amount)

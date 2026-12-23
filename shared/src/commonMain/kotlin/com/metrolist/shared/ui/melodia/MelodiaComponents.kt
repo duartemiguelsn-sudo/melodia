@@ -202,6 +202,7 @@ fun <T> MelodiaHomeHeader(
     allLabel: String,
     chipLabel: (T) -> String,
     onChip: (T) -> Unit,
+    extra: @Composable () -> Unit = {},
 ) {
     Row(
         Modifier
@@ -215,6 +216,7 @@ fun <T> MelodiaHomeHeader(
         avatar()
         Spacer(Modifier.width(4.dp))
         MelodiaChip(allLabel, selectedChip == null, onClick = { selectedChip?.let(onChip) })
+        extra()
         chips.forEach { chip -> MelodiaChip(chipLabel(chip), chip == selectedChip, onClick = { onChip(chip) }) }
     }
 }
@@ -241,7 +243,12 @@ fun MelodiaQuickGrid(
                             .background(MelodiaColors.Raised),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AsyncImage(url = item.cover, modifier = Modifier.size(48.dp))
+                        // Artistas em círculo, para se distinguirem das playlists sem ler.
+                        if (item is ArtistItem) {
+                            AsyncImage(url = item.cover, modifier = Modifier.padding(2.dp).size(44.dp), shape = CircleShape)
+                        } else {
+                            AsyncImage(url = item.cover, modifier = Modifier.size(48.dp))
+                        }
                         Text(
                             item.title,
                             color = if (item.id == currentSongId) MelodiaColors.Accent else Color.White,

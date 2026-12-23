@@ -185,6 +185,7 @@ import com.metrolist.shared.generated.resources.share
 import com.metrolist.shared.generated.resources.shuffle
 import com.metrolist.shared.generated.resources.statistics
 import com.metrolist.shared.generated.resources.subscribed_to_artist
+import com.metrolist.shared.generated.resources.wrapped_short
 import com.metrolist.shared.generated.resources.youtube_session_expired_message
 import com.metrolist.shared.generated.resources.youtube_session_expired_title
 import com.metrolist.shared.listentogether.ListenTogetherManager
@@ -252,6 +253,7 @@ import com.metrolist.shared.ui.melodia.LocalMelodiaDownloads
 import com.metrolist.shared.ui.melodia.MelodiaAction
 import com.metrolist.shared.ui.melodia.MelodiaAvatar
 import com.metrolist.shared.ui.melodia.MelodiaBottomBar
+import com.metrolist.shared.ui.melodia.MelodiaChip
 import com.metrolist.shared.ui.melodia.MelodiaColorScheme
 import com.metrolist.shared.ui.melodia.MelodiaDownloads
 import com.metrolist.shared.ui.melodia.MelodiaHomeHeader
@@ -323,8 +325,8 @@ import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.ui.theme.resolveThemeSeedColor
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
 import com.metrolist.shared.ui.utils.setText
-import com.metrolist.shared.ui.wrapped.WrappedHomeCard
 import com.metrolist.shared.ui.wrapped.WrappedScreen
+import com.metrolist.shared.ui.wrapped.wrappedHomeCardDue
 import com.metrolist.shared.utils.BlockScreenshots
 import com.metrolist.shared.utils.openUrl
 import com.metrolist.shared.utils.parseYouTubeUrl
@@ -347,12 +349,15 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.mp.KoinPlatform
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
@@ -1115,6 +1120,15 @@ fun MobileApp(
                                             allLabel = stringResource(Res.string.melodia_all),
                                             chipLabel = { it.title },
                                             onChip = { homeViewModel.toggleChip(if (it == homeState.selectedChip) null else it) },
+                                            extra = {
+                                                if (wrappedHomeCardDue(Clock.System.todayIn(TimeZone.currentSystemDefault()))) {
+                                                    MelodiaChip(
+                                                        stringResource(Res.string.wrapped_short),
+                                                        false,
+                                                        onClick = { open(MobileRoute.Wrapped) },
+                                                    )
+                                                }
+                                            },
                                         )
                                         if (!playbackNetworkState.connected) {
                                             Text(
@@ -1243,12 +1257,6 @@ fun MobileApp(
                                                                     ) { Text(text.tryAgain) }
                                                                 }
                                                             }
-                                                        }
-                                                        item(key = "wrapped_card") {
-                                                            WrappedHomeCard(
-                                                                onClick = { open(MobileRoute.Wrapped) },
-                                                                onDismissed = { scope.launch { snackbarHostState.showSnackbar(it) } },
-                                                            )
                                                         }
                                                     },
                                                 )

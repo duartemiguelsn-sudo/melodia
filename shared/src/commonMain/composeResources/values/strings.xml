@@ -6035,4 +6035,8 @@
     <string name="melodia_playlist_hint">Create a playlist with your songs</string>
     <string name="melodia_together_hint">Listen at the same time as your friends</string>
     <string name="melodia_account_hint">Sign in or switch account</string>
+    <string name="melodia_about_artist">About the artist</string>
+    <string name="melodia_credits">Credits</string>
+    <string name="melodia_credits_artist">Artist</string>
+    <string name="melodia_credits_writers">Written by</string>
 </resources>

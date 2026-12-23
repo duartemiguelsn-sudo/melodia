@@ -13,6 +13,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
@@ -66,6 +68,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -79,7 +82,6 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.generated.resources.lyrics
 import com.metrolist.shared.generated.resources.melodia_lyrics_preview
-import com.metrolist.shared.generated.resources.melodia_playing_from
 import com.metrolist.shared.generated.resources.melodia_repeat
 import com.metrolist.shared.generated.resources.melodia_show_lyrics
 import com.metrolist.shared.generated.resources.more_options
@@ -131,6 +133,9 @@ fun MelodiaPlayer(
     var showDetails by remember { mutableStateOf(false) }
     val tint by animateColorAsState(coverTint(rememberArtworkSeedColor(song.thumbnail)), tween(500))
 
+    val scroll = rememberScrollState()
+    val artist = rememberPlayerArtist(song.artists.firstNotNullOfOrNull { it.id }, visible)
+
     LaunchedEffect(visible) { if (!visible) panel = null }
     LaunchedEffect(song.id, visible) { if (visible) viewModel.loadLyrics(song) }
 
@@ -138,7 +143,19 @@ fun MelodiaPlayer(
         modifier
             .fillMaxSize()
             .background(MelodiaColors.Background)
-            .drawBehind { drawRect(Brush.verticalGradient(0f to tint, 0.75f to tint.darker(0.72f), 1f to MelodiaColors.Background)) },
+            .drawBehind {
+                // A cor enche a primeira página e sobe com ela: só por baixo, nos cartões, é que passa a preto.
+                val top = -scroll.value.toFloat()
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to tint,
+                        0.7f to tint.darker(0.35f),
+                        1f to MelodiaColors.Background,
+                        startY = top,
+                        endY = top + size.height * 1.15f,
+                    ),
+                )
+            },
     ) {
         BoxWithConstraints(
             Modifier
@@ -146,7 +163,6 @@ fun MelodiaPlayer(
                 .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing),
         ) {
             val pageHeight = maxHeight
-            val scroll = rememberScrollState()
             LaunchedEffect(visible) { if (!visible) scroll.scrollTo(0) }
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 // A primeira página deixa espreitar o cartão da letra, para se perceber que há mais em baixo.
@@ -222,8 +238,24 @@ fun MelodiaPlayer(
                         lastPanel = PlayerPanel.LYRICS
                         panel = PlayerPanel.LYRICS
                     }
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(16.dp))
                 }
+                artist?.let {
+                    PlayerArtistCard(it) { onNavigateToArtist(it.id) }
+                    Spacer(Modifier.height(16.dp))
+                }
+                if (ui.lyricsSongwriters.isNotEmpty()) {
+                    PlayerCreditsCard(song.artists.displayNames(), ui.lyricsSongwriters)
+                    Spacer(Modifier.height(16.dp))
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val limit = with(LocalDensity.current) { (maxHeight - 260.dp).roundToPx() }
+            val docked by remember(limit) { derivedStateOf { scroll.value > limit } }
+            AnimatedVisibility(docked, enter = fadeIn(tween(160)), exit = fadeOut(tween(120))) {
+                DockedPlayerBar(ui, isLoading, viewModel, tint.darker(0.35f))
             }
         }
 
@@ -322,15 +354,6 @@ private fun TopRow(
         MelodiaIconButton(MetrolistIcons.Rounded.KeyboardArrowDown, stringResource(Res.string.close), onClose, iconSize = 30.dp)
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
             val source = queueTitle?.takeIf(String::isNotBlank) ?: album?.takeIf(String::isNotBlank)
-            if (source != null) {
-                Text(
-                    stringResource(Res.string.melodia_playing_from),
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    lineHeight = 14.sp,
-                    letterSpacing = 1.sp,
-                )
-            }
             Text(
                 source ?: stringResource(Res.string.now_playing),
                 color = Color.White,
@@ -461,7 +484,13 @@ private fun SeekBar(
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
             )
-            Text(clock(durationMs), color = clockColor, fontSize = 11.sp, lineHeight = 14.sp)
+            // O que falta, como no Spotify: diz mais do que a duração total.
+            Text(
+                "-" + clock((durationMs - if (dragging) (dragFraction * durationMs).toLong() else position).coerceAtLeast(0)),
+                color = clockColor,
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+            )
         }
     }
 }
@@ -592,7 +621,7 @@ private fun LyricsCard(
             .padding(horizontal = 12.dp)
             .pressable(pressedScale = 0.985f, onClick = onOpen)
             .clip(RoundedCornerShape(12.dp))
-            .background(tint.darker(0.1f))
+            .background(tint)
             .padding(20.dp),
     ) {
         Text(

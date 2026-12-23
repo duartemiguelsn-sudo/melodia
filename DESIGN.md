@@ -10,6 +10,7 @@ Referência: a app do Spotify no iPhone (disposição e gestos). Sem o logótipo
 - **Sem caixas dentro de caixas:** listas, definições e histórico são linhas lisas sobre o fundo; ao tocar, a linha clareia. Sem selos recortados, sem setas em todas as linhas, sem barra de scroll.
 - **Menus «⋮»:** uma folha de baixo com a capa e o nome em cima e uma só lista de linhas de 52 dp, da ação mais usada para a menos usada. Escolher entre opções e ordenar usa a mesma folha, com um visto verde na escolhida.
 - **Barra de cima:** 52 dp, título de 16 ao centro.
+- **Início:** os atalhos vêm logo no topo (artistas em círculo); a retrospetiva é um filtro, só em dezembro (Hick).
 - **Palavras:** «playlist», «Ir para o artista», tratar por «tu».
 - **Barra de baixo:** Início, Pesquisar, Biblioteca, sempre visível.
 
@@ -22,6 +23,7 @@ Referência: a app do Spotify no iPhone (disposição e gestos). Sem o logótipo
 - **Ecrãs** (tempos medidos numa gravação do Spotify): abrir entra da direita em 340 ms e a página antiga recua um quarto; voltar sai pela direita em 290 ms. O cabeçalho viaja com a página. Entre separadores a antiga sai logo e a nova aparece em 240 ms.
 - **Menu lateral:** tocar na fotografia empurra a página para a direita (300 ms); arrastar ou tocar fora fecha.
 - **Criar:** a janela sobe da barra e o «+» roda até ser «×» (sai da origem).
+- **Leitor, ao descer:** a cor da capa enche a primeira página; por baixo há letra, perfil do artista e créditos. Quando os botões saem do ecrã, uma barra com título e pausa fica presa em cima (Fitts), em 160 ms. O tempo da direita é o que falta.
 - **Leitor:** cresce a partir do mini-leitor (sai da origem) e arrasta-se com o dedo (interrompível). Arrastar a capa muda de música. Letra e fila sobem em 350 ms e saem em 230 ms.
 - **Playlist e álbum:** ao rolar, a capa encolhe e apaga-se presa ao dedo, a cor passa para a barra de cima e o botão verde fica preso por baixo dela (Fitts).
 - **Deslizar uma música para a direita** põe-na na fila: verde por trás, ícone que cresce quando já se pode largar, resistência depois desse ponto. Os 32 dp da esquerda são do gesto de voltar.
