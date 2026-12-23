@@ -11,6 +11,10 @@ Referência: a app do Spotify no iPhone (disposição e gestos). Sem o logótipo
 - **Menus «⋮»:** uma folha de baixo com a capa e o nome em cima e uma só lista de linhas de 52 dp, da ação mais usada para a menos usada. Escolher entre opções e ordenar usa a mesma folha, com um visto verde na escolhida.
 - **Barra de cima:** 52 dp, título de 16 ao centro.
 - **Início:** os atalhos vêm logo no topo (artistas em círculo); a retrospetiva é um filtro, só em dezembro (Hick).
+- **Folhas (menus que sobem):** vidro, como no iPhone. Flutuam a 8 dp das margens, cantos de 36 dp, fundo desfocado (24 dp) e escurecido a 72 %, fio de luz na borda. Uma lista comprida puxada até cima enche o ecrã e fica opaca. O vidro é só para o que flutua por cima da app; barra, leitor pequeno e cartões ficam opacos.
+- **Cantos contínuos:** a partir de 6 dp usa `continuousCorners()` em vez de `RoundedCornerShape`: a curva entra aos poucos na reta, sem quina. Pílulas e capas de 4 dp ficam normais.
+- **Cartão da letra:** cor viva da capa (`lyricsTint`), o que já se cantou a branco e o que falta a preto.
+- **Margens do ecrã:** a página que recebe `routePadding` tem de o consumir (`consumeWindowInsets`), senão a barra das horas conta duas vezes. O ecrã de teste do PC imita as margens do iPhone (59 e 34 dp).
 - **Palavras:** «playlist», «Ir para o artista», tratar por «tu».
 - **Barra de baixo:** Início, Pesquisar, Biblioteca, sempre visível.
 

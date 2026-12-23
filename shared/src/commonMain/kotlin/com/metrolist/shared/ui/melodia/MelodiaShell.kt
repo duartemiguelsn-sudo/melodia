@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -46,15 +45,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +67,7 @@ import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.close
 import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
+import com.metrolist.shared.ui.theme.continuousCorners
 import com.metrolist.shared.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -94,7 +99,8 @@ fun MelodiaShell(
     createActions: List<MelodiaAction>,
     content: @Composable () -> Unit,
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+    val page = remember { MelodiaBackdrop() }
+    BoxWithConstraints(Modifier.fillMaxSize().glassBackdrop(MelodiaBackdrop.App).background(Color.Black)) {
         val reduced = rememberReducedMotion()
         val scope = rememberCoroutineScope()
         val drawerWidth = maxWidth * 0.88f
@@ -105,8 +111,8 @@ fun MelodiaShell(
         val drawerShown by remember { derivedStateOf { open.value > 0f } }
 
         Box(Modifier.fillMaxSize().graphicsLayer { translationX = drawerWidth.toPx() * open.value }) {
-            content()
-            CreateMenu(createOpen, { onCreateChange(false) }, createActions, reduced)
+            Box(Modifier.fillMaxSize().glassBackdrop(page)) { content() }
+            CreateMenu(createOpen, { onCreateChange(false) }, createActions, reduced, page)
         }
 
         if (drawerShown || drawerOpen) {
@@ -225,6 +231,7 @@ private fun CreateMenu(
     onDismiss: () -> Unit,
     actions: List<MelodiaAction>,
     reduced: Boolean,
+    page: MelodiaBackdrop,
 ) {
     val haptics = rememberMetrolistHaptics()
     // A barra de baixo fica de fora: é lá que o «+» se torna «×».
@@ -250,12 +257,15 @@ private fun CreateMenu(
             enter = if (reduced) fadeIn(tween(150)) else slideInVertically(tween(300, easing = ShellEasing)) { it } + fadeIn(tween(120)),
             exit = if (reduced) fadeOut(tween(100)) else slideOutVertically(tween(200)) { it } + fadeOut(tween(180)),
         ) {
+            val shape = continuousCorners(28.dp)
+            var origin by remember { mutableStateOf(Offset.Zero) }
             Column(
                 Modifier
                     .padding(horizontal = 8.dp, vertical = 6.dp)
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MelodiaColors.Raised)
+                    .onGloballyPositioned { origin = it.positionInRoot() }
+                    .clip(shape)
+                    .melodiaGlass(page, { shape }, { origin }, MelodiaColors.Raised)
                     .padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {

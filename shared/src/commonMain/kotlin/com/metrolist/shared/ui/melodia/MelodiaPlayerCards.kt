@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +45,7 @@ import com.metrolist.shared.model.ArtistItem
 import com.metrolist.shared.settings.displayNames
 import com.metrolist.shared.state.GlobalYouTubeRepository
 import com.metrolist.shared.ui.components.images.AsyncImage
+import com.metrolist.shared.ui.theme.continuousCorners
 import com.metrolist.shared.utils.monthlyAudienceText
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import kotlinx.coroutines.CancellationException
@@ -141,7 +141,7 @@ internal fun PlayerArtistCard(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .pressable(pressedScale = 0.985f, onClick = onClick)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(continuousCorners(12.dp))
             .background(MelodiaColors.Card),
     ) {
         Box(Modifier.fillMaxWidth().height(220.dp)) {
@@ -190,7 +190,7 @@ internal fun PlayerCreditsCard(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(continuousCorners(12.dp))
             .background(MelodiaColors.Card)
             .padding(16.dp),
     ) {

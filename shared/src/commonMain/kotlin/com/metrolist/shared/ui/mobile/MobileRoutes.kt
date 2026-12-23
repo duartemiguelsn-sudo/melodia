@@ -33,6 +33,8 @@ internal sealed interface MobileRoute {
 
     data object Statistics : MobileRoute
 
+    data object ImportPlaylist : MobileRoute
+
     data object Wrapped : MobileRoute
 
     data object Integrations : MobileRoute
@@ -356,6 +358,7 @@ internal val MobileRoute.motionScreen: Screen
             is MobileRoute.Settings -> Screen.Settings
             MobileRoute.History -> Screen.History
             MobileRoute.Statistics -> Screen.Statistics
+            MobileRoute.ImportPlaylist -> Screen.PlaylistImport
             MobileRoute.Wrapped -> Screen.Wrapped
             MobileRoute.Integrations -> Screen.Integrations
             is MobileRoute.ListenTogether -> Screen.ListenTogether

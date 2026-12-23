@@ -96,6 +96,7 @@ import com.metrolist.shared.ui.haptics.HapticEvent
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.icons.SongStatusIcons
+import com.metrolist.shared.ui.theme.continuousCorners
 import com.metrolist.shared.viewmodels.HomeViewModel.Genre
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
@@ -341,7 +342,7 @@ fun MelodiaTile(
         modifier
             .height(96.dp)
             .pressable(onClick = onClick)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(continuousCorners(6.dp))
             .background(TileColors[index % TileColors.size]),
     ) {
         if (coverUrl != null) {
@@ -483,7 +484,7 @@ fun MelodiaPlayButton(
 fun SquareCover(
     url: String?,
     modifier: Modifier = Modifier,
-) = AsyncImage(url = url, modifier = modifier.aspectRatio(1f), shape = RoundedCornerShape(8.dp))
+) = AsyncImage(url = url, modifier = modifier.aspectRatio(1f), shape = continuousCorners(8.dp))
 
 /** Mosaicos coloridos de géneros, por baixo das pesquisas recentes. */
 fun LazyListScope.melodiaBrowseTiles(

@@ -2,6 +2,7 @@
 
 package com.metrolist.shared.playlistimport
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +23,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -53,6 +55,9 @@ import com.metrolist.shared.generated.resources.import_status_matching_tracks_sh
 import com.metrolist.shared.generated.resources.import_status_saving_tracks
 import com.metrolist.shared.playlistimport.PlaylistImportManager
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaColors
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
+import com.metrolist.shared.ui.theme.continuousCorners
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration.Companion.milliseconds
@@ -78,6 +83,7 @@ private fun ImportProgressLine(
     } else {
         LinearWavyProgressIndicator(
             progress = { progress.coerceIn(0f, 1f) },
+            stopSize = 0.dp,
             modifier = modifier.height(8.dp),
             color = color,
             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -105,7 +111,16 @@ fun PlaylistImportProgressCard(
         }
     }
 
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+    val phoneCard =
+        if (LocalUseDesktopUi.current) {
+            Modifier
+        } else {
+            Modifier
+                .padding(horizontal = 8.dp)
+                .clip(continuousCorners(8.dp))
+                .background(MelodiaColors.Raised)
+        }
+    Column(modifier.then(phoneCard).fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = importInfo.playlistTitle,

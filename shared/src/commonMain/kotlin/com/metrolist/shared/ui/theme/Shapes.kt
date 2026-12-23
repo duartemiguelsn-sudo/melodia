@@ -26,9 +26,9 @@ val MelodiaShapes =
     Shapes(
         extraSmall = RoundedCornerShape(4.dp),
         small = RoundedCornerShape(6.dp),
-        medium = RoundedCornerShape(8.dp),
-        large = RoundedCornerShape(8.dp),
-        extraLarge = RoundedCornerShape(12.dp),
+        medium = continuousCorners(8.dp),
+        large = continuousCorners(8.dp),
+        extraLarge = continuousCorners(12.dp),
     )
 
 private val LegacySmallThumbnailShape = RoundedCornerShape(4.dp)

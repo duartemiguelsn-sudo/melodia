@@ -769,7 +769,7 @@
     <string name="listen_together_connection_lost_guest">A ligação foi perdida. Tenta novamente para retomar a reprodução da sala ou sai da sala para controlares a reprodução por tua conta.</string>
     <string name="listen_together_suggestion_waiting">À espera de que o anfitrião avalie a tua sugestão</string>
     <string name="playlist_update_partially_failed">O nome da playlist foi alterado, mas não foi possível guardar a descrição. Tenta editar a descrição novamente.</string>
-    <string name="import_error_resolution_failed">Não foi possível pesquisar músicas. Verifica a tua ligação e tenta importar novamente.</string>
+    <string name="import_error_resolution_failed">O YouTube pediu uma pausa ou a ligação falhou. Deixa a app aberta e tenta daqui a uns minutos: continuo de onde fiquei.</string>
     <string name="import_error_incomplete_source">Não foi possível carregar a playlist completa. Tenta novamente.</string>
     <string name="ios_screen_privacy">Ocultar pré-visualizações e gravações do ecrã</string>
     <string name="ios_screen_privacy_description">Oculta o conteúdo da aplicação no seletor de aplicações e durante a gravação ou projeção do ecrã. O iOS continua a permitir capturas de ecrã.</string>
@@ -2940,4 +2940,21 @@
     <string name="melodia_credits">Créditos</string>
     <string name="melodia_credits_artist">Artista</string>
     <string name="melodia_credits_writers">Composição e letra</string>
+    <string name="melodia_import">Importar do Spotify</string>
+    <string name="melodia_import_hint">Traz uma playlist com o link dela</string>
+    <string name="melodia_import_title">Importar playlist</string>
+    <string name="melodia_import_how">No Spotify, abre a playlist, toca em ⋯ e escolhe Partilhar → Copiar link. A playlist tem de estar pública.</string>
+    <string name="melodia_import_field">Link da playlist</string>
+    <string name="melodia_import_paste">Colar link</string>
+    <string name="melodia_import_other">Também aceita links do Apple Music, Deezer, Tidal e Amazon Music.</string>
+    <string name="melodia_import_reading">A ler a playlist…</string>
+    <string name="melodia_import_count">%1$d músicas</string>
+    <string name="melodia_import_start">Importar</string>
+    <string name="melodia_import_matching">A procurar as músicas: %1$d de %2$d</string>
+    <string name="melodia_import_saving">A guardar na tua biblioteca…</string>
+    <string name="melodia_import_leave">Podes sair desta página, mas deixa a app aberta.</string>
+    <string name="melodia_import_done">%1$d de %2$d músicas já estão na tua biblioteca</string>
+    <string name="melodia_import_missing">Não encontrei</string>
+    <string name="melodia_import_open">Abrir playlist</string>
+    <string name="melodia_import_again">Importar outra</string>
 </resources>

@@ -21,8 +21,13 @@ App de música para iPhone, com uma disposição parecida à do Spotify, feita a
 ## Estado (23/12/2026)
 - Primeiro `.ipa` feito com sucesso (execução 51182657710, desenho antigo). A versão «leve» demora cerca de 1h10 no GitHub.
 - A primeira versão está instalada no iPhone e **toca com dados móveis** (confirmado pelo Duarte a 23/12).
+- Quinta volta: menus em vidro, cantos contínuos, letra na cor viva da capa, espaço a mais no topo das páginas corrigido (o ecrã de teste do PC imita agora as margens do iPhone), «Importar do Spotify» no botão Criar.
+- **Importar:** só com o link de uma playlist pública, até 200 músicas do Spotify. No máximo 2 pesquisas por segundo: a 23/12 a versão rápida (cerca de 12 músicas por segundo) fez a Google bloquear a ligação do PC durante um bocado. Não subir esse ritmo nem repetir importações grandes em testes. O que já se encontrou fica em memória, por isso repetir continua onde ficou.
+- Quarta volta: leitor com a cor da capa até ao fundo, barra presa ao descer, cartões do artista e dos créditos.
 - Terceira volta ao desenho feita e vista no PC: letra Figtree, ícones Phosphor (`scripts/melodia_icones.py`, já corrido; licenças em `licenses/`), menus «⋮» numa só folha, definições e histórico sem caixas, estatísticas, «Ouvir em conjunto», capas das listas automáticas e capas nos mosaicos de géneros. As opções de tema, letra, separadores e estilo do leitor estão escondidas no telemóvel (`SettingsOrganization.kt`).
 - Segunda volta ao desenho feita e vista no PC: animações, deslizar para a fila, botão verde fixo, menu lateral, «Criar», página de artista.
+
+- O Top 50 de Portugal importou 49 de 50 no PC (23/12). Importar o mesmo link duas vezes cria duas playlists com o mesmo nome.
 
 ## Falta
 1. Instalar no iPhone, por cima da primeira, a versão com o desenho novo. A Apple obriga a renovar a cada 7 dias (AltStore, «Refresh All»).

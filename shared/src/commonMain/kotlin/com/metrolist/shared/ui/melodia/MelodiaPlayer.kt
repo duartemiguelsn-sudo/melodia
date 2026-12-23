@@ -30,9 +30,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -67,6 +71,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -102,6 +107,7 @@ import com.metrolist.shared.ui.navigation.NavigationBackHandler
 import com.metrolist.shared.ui.player.LocalPlayerPlatform
 import com.metrolist.shared.ui.player.LyricsViewWithPosition
 import com.metrolist.shared.ui.player.QueueScreen
+import com.metrolist.shared.ui.theme.continuousCorners
 import com.metrolist.shared.ui.theme.rememberArtworkSeedColor
 import com.metrolist.shared.viewmodels.PlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -131,7 +137,9 @@ fun MelodiaPlayer(
     var lastPanel by remember { mutableStateOf(PlayerPanel.LYRICS) }
     var showMenu by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
-    val tint by animateColorAsState(coverTint(rememberArtworkSeedColor(song.thumbnail)), tween(500))
+    val seed = rememberArtworkSeedColor(song.thumbnail)
+    val tint by animateColorAsState(coverTint(seed), tween(500))
+    val lyricsColor by animateColorAsState(lyricsTint(seed), tween(500))
 
     val scroll = rememberScrollState()
     val artist = rememberPlayerArtist(song.artists.firstNotNullOfOrNull { it.id }, visible)
@@ -160,9 +168,11 @@ fun MelodiaPlayer(
         BoxWithConstraints(
             Modifier
                 .fillMaxSize()
-                .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
         ) {
-            val pageHeight = maxHeight
+            // Os botões ficam acima do traço do iPhone, mas os cartões passam por trás dele até ao fundo.
+            val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+            val pageHeight = maxHeight - bottomInset / 2
             LaunchedEffect(visible) { if (!visible) scroll.scrollTo(0) }
             Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                 // A primeira página deixa espreitar o cartão da letra, para se perceber que há mais em baixo.
@@ -234,7 +244,7 @@ fun MelodiaPlayer(
                     Spacer(Modifier.height(10.dp))
                 }
                 if (ui.lyrics.isNotEmpty()) {
-                    LyricsCard(ui, viewModel, tint) {
+                    LyricsCard(ui, viewModel, lyricsColor) {
                         lastPanel = PlayerPanel.LYRICS
                         panel = PlayerPanel.LYRICS
                     }
@@ -248,7 +258,7 @@ fun MelodiaPlayer(
                     PlayerCreditsCard(song.artists.displayNames(), ui.lyricsSongwriters)
                     Spacer(Modifier.height(16.dp))
                 }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(16.dp + bottomInset))
             }
         }
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -269,7 +279,7 @@ fun MelodiaPlayer(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .background(if (shown == PlayerPanel.LYRICS) tint else MelodiaColors.Background)
+                    .background(if (shown == PlayerPanel.LYRICS) lyricsColor.darker(0.12f) else MelodiaColors.Background)
                     // O painel fica por cima do leitor: arrastar nele não pode fechar o leitor.
                     .pointerInput(Unit) {
                         awaitEachGesture {
@@ -279,7 +289,7 @@ fun MelodiaPlayer(
                                 event.changes.forEach { it.consume() }
                             } while (event.changes.any { it.pressed })
                         }
-                    }.windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.safeDrawing),
+                    }.windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
                 if (shown == PlayerPanel.LYRICS) {
                     PanelHeader(song.title, song.artists.displayNames()) { panel = null }
@@ -412,8 +422,8 @@ private fun Cover(
 ) {
     AsyncImage(
         url = url,
-        modifier = Modifier.size(side).shadow(16.dp, RoundedCornerShape(8.dp)),
-        shape = RoundedCornerShape(8.dp),
+        modifier = Modifier.size(side).shadow(16.dp, continuousCorners(8.dp)),
+        shape = continuousCorners(8.dp),
     )
 }
 
@@ -620,7 +630,7 @@ private fun LyricsCard(
             .fillMaxWidth()
             .padding(horizontal = 12.dp)
             .pressable(pressedScale = 0.985f, onClick = onOpen)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(continuousCorners(12.dp))
             .background(tint)
             .padding(20.dp),
     ) {
@@ -633,10 +643,12 @@ private fun LyricsCard(
         )
         Spacer(Modifier.height(16.dp))
         val first = (active - 1).coerceAtLeast(0)
+        // O que já se cantou a branco, o que falta a preto; em cores escuras o preto não se lia.
+        val upcoming = if (tint.luminance() > 0.15f) Color.Black.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.5f)
         lines.drop(first).take(5).forEachIndexed { offset, line ->
             Text(
                 line.text.ifBlank { "♪" },
-                color = if (!synced || first + offset == active) Color.White else Color.White.copy(alpha = 0.5f),
+                color = if (!synced || first + offset <= active) Color.White else upcoming,
                 fontSize = 22.sp,
                 lineHeight = 30.sp,
                 fontWeight = FontWeight.Bold,

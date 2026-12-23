@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -29,20 +29,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.dismiss
@@ -50,24 +58,90 @@ import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.bottom_sheet_pane_title
 import com.metrolist.shared.generated.resources.dismiss
 import com.metrolist.shared.generated.resources.expand
+import com.metrolist.shared.ui.melodia.MelodiaBackdrop
 import com.metrolist.shared.ui.melodia.MelodiaColors
 import com.metrolist.shared.ui.melodia.MelodiaSheetHandle
+import com.metrolist.shared.ui.melodia.melodiaGlass
 import com.metrolist.shared.ui.navigation.LocalNavigationContainerState
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.navigation.blockInput
 import com.metrolist.shared.ui.theme.ComponentShapes
+import com.metrolist.shared.ui.theme.continuousOutline
 import com.metrolist.shared.ui.theme.currentAppearanceLocals
 import com.metrolist.shared.ui.utils.mouseWheelScroll
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
+
+private val FloatingSheetMargin = 8.dp
+
+/** Marca a folha do telemóvel: flutua com margem e cantos grandes; só quando se puxa até cima é que enche o ecrã. */
+private object FloatingSheetShape : Shape by RectangleShape
+
+private data class SheetWindowShape(
+    val inset: Float,
+    val bottom: Float,
+    val topRadius: Float,
+    val bottomRadius: Float,
+) : Shape {
+    override fun createOutline(
+        size: Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ) = continuousOutline(
+        Rect(inset, 0f, size.width - inset, bottom.coerceIn(1f, size.height.coerceAtLeast(1f))),
+        topRadius,
+        topRadius,
+        bottomRadius,
+        bottomRadius,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+private fun ModalSheetState.floatingSolid(density: Density): Float {
+    val anchors = anchorsState.anchors
+    if (anchors.size == 0) return 0f
+    val full = anchors.positionOf(SheetValue.Hidden)
+    val top = anchors.minPosition()
+    if (top > full * 0.12f) return 0f
+    return 1f - ((offset - top) / with(density) { 96.dp.toPx() }).coerceIn(0f, 1f)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+private fun ModalSheetState.floatingShape(density: Density): Shape {
+    val anchors = anchorsState.anchors
+    if (anchors.size == 0) return RectangleShape
+    val solid = floatingSolid(density)
+    val margin = with(density) { FloatingSheetMargin.toPx() }
+    val radius = with(density) { 36.dp.toPx() }
+    val full = anchors.positionOf(SheetValue.Hidden)
+    val rest =
+        if (anchors.hasPositionFor(
+                SheetValue.PartiallyExpanded,
+            )
+        ) {
+            anchors.positionOf(SheetValue.PartiallyExpanded)
+        } else {
+            anchors.minPosition()
+        }
+    // Acima do repouso a folha cresce; abaixo desliza inteira para fora do ecrã.
+    val floatingBottom = full - margin - minOf(offset, rest)
+    return SheetWindowShape(
+        inset = margin * (1f - solid),
+        bottom = floatingBottom + margin * solid,
+        topRadius = radius - (radius * 0.45f) * solid,
+        bottomRadius = radius * (1f - solid),
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,10 +155,7 @@ fun ModalBottomSheet(
         if (LocalUseDesktopUi.current) {
             ComponentShapes.BottomSheetShape
         } else {
-            RoundedCornerShape(
-                topStart = 12.dp,
-                topEnd = 12.dp,
-            )
+            FloatingSheetShape
         },
     containerColor: Color = if (LocalUseDesktopUi.current) MaterialTheme.colorScheme.surfaceContainerLow else MelodiaColors.Card,
     contentColor: Color = contentColorFor(containerColor),
@@ -98,6 +169,7 @@ fun ModalBottomSheet(
 ) {
     val requestedVisible = popupSheetVisibility(isVisible, sheetState.isVisible)
     val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
     val onDismiss = rememberUpdatedState(onDismissRequest)
     val visibilityRequest = rememberUpdatedState(requestedVisible)
     val dismissSheet: suspend () -> Unit = {
@@ -181,12 +253,19 @@ fun ModalBottomSheet(
                             },
                         ),
                 )
+                var sheetTop by remember { mutableFloatStateOf(0f) }
+                val floating = shape === FloatingSheetShape
+                val glassShape = { sheetState.floatingShape(density) }
+                val solid = { sheetState.floatingSolid(density) }
                 // Insets are independent of the sheet offset, so expanding cannot remeasure its anchors.
                 Layout(
                     modifier =
-                        Modifier.fillMaxSize().clipToBounds().windowInsetsPadding(
-                            contentWindowInsets().only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-                        ),
+                        Modifier
+                            .fillMaxSize()
+                            .clipToBounds()
+                            .windowInsetsPadding(
+                                contentWindowInsets().only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                            ).onGloballyPositioned { sheetTop = it.positionInRoot().y },
                     content = {
                         Surface(
                             modifier =
@@ -196,6 +275,22 @@ fun ModalBottomSheet(
                                     }.widthIn(max = sheetMaxWidth)
                                     .fillMaxWidth()
                                     .then(
+                                        if (floating) {
+                                            Modifier
+                                                .graphicsLayer {
+                                                    this.shape = glassShape()
+                                                    clip = true
+                                                }.melodiaGlass(
+                                                    MelodiaBackdrop.App,
+                                                    glassShape,
+                                                    { Offset(0f, sheetTop + sheetState.offset) },
+                                                    containerColor,
+                                                    solid,
+                                                )
+                                        } else {
+                                            Modifier
+                                        },
+                                    ).then(
                                         if (gesturesEnabled) {
                                             Modifier
                                                 .nestedScroll(nestedScrollConnection)
@@ -229,14 +324,15 @@ fun ModalBottomSheet(
                                             true
                                         }
                                     },
-                            shape = shape,
-                            color = containerColor,
+                            shape = if (floating) RectangleShape else shape,
+                            color = if (floating) Color.Transparent else containerColor,
                             contentColor = contentColor,
                             tonalElevation = tonalElevation,
                         ) {
                             Column(
                                 Modifier
                                     .windowInsetsPadding(contentWindowInsets().only(WindowInsetsSides.Bottom))
+                                    .padding(horizontal = if (floating) FloatingSheetMargin else 0.dp)
                                     .graphicsLayer {
                                         applySheetBackContentTransform(backProgress)
                                     },

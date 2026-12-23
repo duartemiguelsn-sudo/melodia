@@ -160,6 +160,8 @@ import com.metrolist.shared.generated.resources.logo
 import com.metrolist.shared.generated.resources.melodia_account_hint
 import com.metrolist.shared.generated.resources.melodia_all
 import com.metrolist.shared.generated.resources.melodia_create
+import com.metrolist.shared.generated.resources.melodia_import
+import com.metrolist.shared.generated.resources.melodia_import_hint
 import com.metrolist.shared.generated.resources.melodia_playlist_hint
 import com.metrolist.shared.generated.resources.melodia_together_hint
 import com.metrolist.shared.generated.resources.melodia_your_library
@@ -258,6 +260,7 @@ import com.metrolist.shared.ui.melodia.MelodiaColorScheme
 import com.metrolist.shared.ui.melodia.MelodiaDownloads
 import com.metrolist.shared.ui.melodia.MelodiaHomeHeader
 import com.metrolist.shared.ui.melodia.MelodiaIconButton
+import com.metrolist.shared.ui.melodia.MelodiaImportScreen
 import com.metrolist.shared.ui.melodia.MelodiaMiniPlayer
 import com.metrolist.shared.ui.melodia.MelodiaMiniPlayerHeight
 import com.metrolist.shared.ui.melodia.MelodiaPlayer
@@ -952,8 +955,8 @@ fun MobileApp(
                                     complete()
                                 }
                             },
-                            showStatistics = true,
-                            showIntegrations = true,
+                            showStatistics = false,
+                            showIntegrations = false,
                         )
                     }
                 }
@@ -971,7 +974,7 @@ fun MobileApp(
                 accountImageUrl = authManager.accountThumbnail.takeIf { authManager.isLoggedIn },
                 onAccount = {
                     drawerOpen = false
-                    showAccountMenu = true
+                    if (authManager.isLoggedIn) showAccountMenu = true else open(MobileRoute.Login(isSwitchingChannel = false))
                 },
                 drawerActions =
                     listOfNotNull(
@@ -1002,6 +1005,11 @@ fun MobileApp(
                             stringResource(Res.string.melodia_playlist_hint),
                             onClick = playlistWorkflow::showCreate,
                         ),
+                        MelodiaAction(
+                            MetrolistIcons.Outlined.Download,
+                            stringResource(Res.string.melodia_import),
+                            stringResource(Res.string.melodia_import_hint),
+                        ) { open(MobileRoute.ImportPlaylist) },
                         MelodiaAction(
                             MetrolistIcons.Outlined.Group,
                             stringResource(Res.string.listen_together),
@@ -1042,7 +1050,8 @@ fun MobileApp(
                     Scaffold(
                         snackbarHost = {
                             Column(Modifier.fillMaxWidth()) {
-                                PlaylistImportProgressCard()
+                                // Na própria página da importação o progresso já está à vista.
+                                if (currentRoute != MobileRoute.ImportPlaylist) PlaylistImportProgressCard()
                                 if (!playerSheetCoversSnackbars) {
                                     PlaylistSnackbarHost(
                                         hostState = snackbarHostState,
@@ -1180,13 +1189,16 @@ fun MobileApp(
                                     var isRefreshing by remember { mutableStateOf(false) }
 
                                     if (homeState.showLoadingPlaceholder) {
-                                        HomeLoadingPlaceholder(Modifier.fillMaxSize().padding(routePadding))
+                                        HomeLoadingPlaceholder(
+                                            Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
+                                        )
                                     } else {
                                         Box(
                                             modifier =
                                                 Modifier
                                                     .fillMaxSize()
-                                                    .padding(routePadding),
+                                                    .padding(routePadding)
+                                                    .consumeWindowInsets(routePadding),
                                         ) {
                                             val pullToRefreshState = rememberPullToRefreshState()
                                             PullToRefreshBox(
@@ -1355,7 +1367,7 @@ fun MobileApp(
                                         isPlaying = playerState.isPlaying,
                                         onAlbumPlay = ::playAlbum,
                                         contentPadding = PaddingValues(bottom = playerContentPadding),
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                     )
                                 }
 
@@ -1371,7 +1383,7 @@ fun MobileApp(
                                         onItemLongClick = { menuItem = MobileMenuSelection(it) },
                                         onAutoPlaylistClick = { type, title -> open(MobileRoute.SongCollection(type, title)) },
                                         onPlayAlbum = ::playAlbum,
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                     )
                                 }
 
@@ -1396,7 +1408,7 @@ fun MobileApp(
                                         onBack = ::back,
                                         formatMonth = formatHistoryMonth,
                                         onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                     )
                                 }
 
@@ -1413,6 +1425,20 @@ fun MobileApp(
                                     )
                                 }
 
+                                MobileRoute.ImportPlaylist -> {
+                                    MelodiaImportScreen(
+                                        database = database,
+                                        scope = scope,
+                                        onBack = ::back,
+                                        onOpen = { id, title ->
+                                            back()
+                                            open(MobileRoute.SongCollection("local", title, id))
+                                        },
+                                        bottomContentPadding = playerContentPadding,
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
+                                    )
+                                }
+
                                 MobileRoute.Statistics -> {
                                     MobileStatisticsScreen(
                                         onError = onSwipeFeedback,
@@ -1425,7 +1451,7 @@ fun MobileApp(
                                         onBrowse = { open(MobileRoute.Browse(it)) },
                                         onAlbumClick = { id, title -> open(MobileRoute.Album(id, title)) },
                                         onArtistClick = { id, name -> open(MobileRoute.Artist(id, name)) },
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                         onOpenWrapped = { open(MobileRoute.Wrapped) },
                                     )
                                 }
@@ -1763,7 +1789,7 @@ fun MobileApp(
                                             }
                                         },
                                         onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                     )
                                 }
 
@@ -1791,7 +1817,7 @@ fun MobileApp(
                                             }
                                         },
                                         onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                     )
                                 }
 
@@ -1812,7 +1838,7 @@ fun MobileApp(
                                         onSongMenu = { song, remove, removeLabel ->
                                             menuItem = MobileMenuSelection(song, remove, removeLabel, route.localPlaylistId)
                                         },
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                     )
                                 }
 
@@ -1831,7 +1857,7 @@ fun MobileApp(
                                         onAlbumClick = { open(MobileRoute.Album(it, "")) },
                                         onMoreOptions = { menuItem = MobileMenuSelection(it) },
                                         onSongMenu = { menuItem = MobileMenuSelection(it) },
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                         downloadedSongIds = downloadedSongIds,
                                     )
                                 }
@@ -1856,7 +1882,7 @@ fun MobileApp(
                                 }
 
                                 is MobileRoute.AboutArtist -> {
-                                    Box(Modifier.fillMaxSize().padding(routePadding)) {
+                                    Box(Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding)) {
                                         MobileAboutArtistScreen(route, onBack = ::back, bottomContentPadding = playerContentPadding)
                                     }
                                 }
@@ -1874,7 +1900,7 @@ fun MobileApp(
                                             onShare = { scope.launch { clipboard.setText(it) } },
                                             onSongMenu = { menuItem = MobileMenuSelection(it) },
                                             onChannelClick = { open(MobileRoute.Artist(it, "")) },
-                                            modifier = Modifier.fillMaxSize().padding(routePadding),
+                                            modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                         )
                                     } else if (route.id.isLikedMusicPlaylistId()) {
                                         MobileSongCollectionScreen(
@@ -1893,7 +1919,7 @@ fun MobileApp(
                                             onSongMenu = { song, remove, removeLabel ->
                                                 menuItem = MobileMenuSelection(song, remove, removeLabel)
                                             },
-                                            modifier = Modifier.fillMaxSize().padding(routePadding),
+                                            modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                         )
                                     } else {
                                         MobilePlaylistScreen(
@@ -1910,7 +1936,7 @@ fun MobileApp(
                                             onMoreOptions = { menuItem = MobileMenuSelection(it) },
                                             onEdit = { playlistEditor.show(it, deleting = false) },
                                             onSongMenu = { menuItem = MobileMenuSelection(it, queuePlaylistId = route.id) },
-                                            modifier = Modifier.fillMaxSize().padding(routePadding),
+                                            modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                         )
                                     }
                                 }
@@ -1927,7 +1953,7 @@ fun MobileApp(
                                         onShare = { scope.launch { clipboard.setText(it) } },
                                         onSongMenu = { menuItem = MobileMenuSelection(it) },
                                         onChannelClick = { open(MobileRoute.Artist(it, "")) },
-                                        modifier = Modifier.fillMaxSize().padding(routePadding),
+                                        modifier = Modifier.fillMaxSize().padding(routePadding).consumeWindowInsets(routePadding),
                                     )
                                 }
                             }

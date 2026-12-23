@@ -26,6 +26,10 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalPlatformWindowInsets
+import androidx.compose.ui.platform.PlatformInsets
+import androidx.compose.ui.platform.PlatformWindowInsets
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -76,7 +80,8 @@ val phonePreviewMode: String? = System.getenv("MELODIA_PHONE")?.takeIf(String::i
 
 private const val PHONE_WIDTH = 393
 private const val PHONE_HEIGHT = 852
-private const val STATUS_BAR = 54
+private const val STATUS_BAR = 59
+private const val HOME_BAR = 34
 private const val CONTROL_PORT = 5199
 
 private object PreviewPlayerServices : PlayerPlatformServices {
@@ -108,6 +113,7 @@ private object PreviewPlayerServices : PlayerPlatformServices {
     override fun musicVideoCanvasHints(song: SongItem): ContentHints = song.toContentHints()
 }
 
+@OptIn(InternalComposeUiApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun PhonePreview() {
     setSingletonImageLoaderFactory { DesktopImageLoader.create(it) }
@@ -116,41 +122,51 @@ fun PhonePreview() {
     val locale = Locale.getDefault()
     // Sem isto o YouTube recusa os downloads (erro 403).
     DesktopPageBoundTokenHost(GlobalContext.get().get<DesktopPageBoundTokenRuntime>())
-    CompositionLocalProvider(LocalUseDesktopUi provides false) {
-    Box(Modifier.fillMaxSize().background(Color(0xFF121212)).padding(top = STATUS_BAR.dp)) {
-        MobileApp(
-            database = database,
-            playbackController = controller,
-            listenTogetherManager = ListenTogetherState.listenTogetherManager,
-            playerServices = PreviewPlayerServices,
-            lyricsShareAction = { null },
-            onExportStatistics = { false },
-            onPickPlaylistCover = { null },
-            onSavePlaylistCover = { _, _, _ -> Result.success(Unit) },
-            touchExplorationEnabled = false,
-            resolveAndPlayVideo = { false },
-            systemCountry = locale.country.ifBlank { "PT" },
-            systemLanguage = locale.toLanguageTag(),
-            contentLanguageChoices = emptyList(),
-            contentCountryChoices = emptyList(),
-            appLanguageChoices = emptyList(),
-            storageTotalBytes = null,
-            storageFreeBytes = null,
-            onRemoveDownloads = { ids ->
-                DownloadManager.deleteDownloads(ids)
-                ids.size
-            },
-            onDownloadSongs = { songs ->
-                DownloadManager.downloadAll(songs)
-                songs.size
-            },
-            onDownloadPlaylist = { 0 },
-            onRemovePlaylistDownloads = { _, _ -> 0 },
-            iosSettingsPageContent = { page, _ -> Text(page.name) },
-            formatHistoryMonth = { formatHistoryMonth(it) },
-            loginContent = { _, _, _, _ -> Text("Login") },
-        )
-    }
+    val density = LocalDensity.current
+    val insets =
+        remember(density) {
+            object : PlatformWindowInsets {
+                override val statusBars = with(density) { PlatformInsets(top = STATUS_BAR.dp) }
+                override val navigationBars = with(density) { PlatformInsets(bottom = HOME_BAR.dp) }
+                override val systemBars = with(density) { PlatformInsets(top = STATUS_BAR.dp, bottom = HOME_BAR.dp) }
+            }
+        }
+    // As mesmas margens do iPhone (horas em cima, traço em baixo), para os erros de espaço se verem no PC.
+    CompositionLocalProvider(LocalUseDesktopUi provides false, LocalPlatformWindowInsets provides insets) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF121212))) {
+            MobileApp(
+                database = database,
+                playbackController = controller,
+                listenTogetherManager = ListenTogetherState.listenTogetherManager,
+                playerServices = PreviewPlayerServices,
+                lyricsShareAction = { null },
+                onExportStatistics = { false },
+                onPickPlaylistCover = { null },
+                onSavePlaylistCover = { _, _, _ -> Result.success(Unit) },
+                touchExplorationEnabled = false,
+                resolveAndPlayVideo = { false },
+                systemCountry = locale.country.ifBlank { "PT" },
+                systemLanguage = locale.toLanguageTag(),
+                contentLanguageChoices = emptyList(),
+                contentCountryChoices = emptyList(),
+                appLanguageChoices = emptyList(),
+                storageTotalBytes = null,
+                storageFreeBytes = null,
+                onRemoveDownloads = { ids ->
+                    DownloadManager.deleteDownloads(ids)
+                    ids.size
+                },
+                onDownloadSongs = { songs ->
+                    DownloadManager.downloadAll(songs)
+                    songs.size
+                },
+                onDownloadPlaylist = { 0 },
+                onRemovePlaylistDownloads = { _, _ -> 0 },
+                iosSettingsPageContent = { page, _ -> Text(page.name) },
+                formatHistoryMonth = { formatHistoryMonth(it) },
+                loginContent = { _, _, _, _ -> Text("Login") },
+            )
+        }
     }
 }
 
@@ -158,7 +174,14 @@ private val eventSource = object : java.awt.Component() {}
 
 /** O campo de texto do Compose no PC só aceita letras vindas de um evento KEY_TYPED do AWT. */
 private fun typedEvent(char: Char) =
-    java.awt.event.KeyEvent(eventSource, java.awt.event.KeyEvent.KEY_TYPED, System.currentTimeMillis(), 0, java.awt.event.KeyEvent.VK_UNDEFINED, char)
+    java.awt.event.KeyEvent(
+        eventSource,
+        java.awt.event.KeyEvent.KEY_TYPED,
+        System.currentTimeMillis(),
+        0,
+        java.awt.event.KeyEvent.VK_UNDEFINED,
+        char,
+    )
 
 private class AlwaysResumed : LifecycleOwner {
     override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
@@ -239,7 +262,9 @@ fun runHeadlessPhone(ready: () -> Boolean): Unit =
 
                             "/type" -> {
                                 for (char in query["t"].orEmpty()) {
-                                    scene.sendKeyEvent(KeyEvent(Key.Unknown, KeyEventType.KeyDown, codePoint = char.code, nativeEvent = typedEvent(char)))
+                                    scene.sendKeyEvent(
+                                        KeyEvent(Key.Unknown, KeyEventType.KeyDown, codePoint = char.code, nativeEvent = typedEvent(char)),
+                                    )
                                     delay(30)
                                 }
                                 "ok".encodeToByteArray()

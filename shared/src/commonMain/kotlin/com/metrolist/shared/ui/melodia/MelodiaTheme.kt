@@ -9,6 +9,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import com.metrolist.shared.ui.theme.ArtworkFallbackSeedColor
 import com.metrolist.shared.ui.theme.toHsv
 
@@ -83,6 +84,16 @@ fun coverTint(seed: Color?): Color {
     if (seed == null || seed == ArtworkFallbackSeedColor) return Color(0xFF535353)
     val (hue, saturation, value) = seed.toHsv()
     return Color.hsv(hue, saturation.coerceIn(0f, 0.62f), value.coerceIn(0.38f, 0.52f))
+}
+
+/** Cor do cartão da letra: a da capa bem viva, mas nunca tão clara que o texto branco se perca. */
+fun lyricsTint(seed: Color?): Color {
+    if (seed == null || seed == ArtworkFallbackSeedColor) return Color(0xFF6A6A6A)
+    val (hue, saturation, value) = seed.toHsv()
+    val vivid = if (saturation < 0.12f) saturation else saturation.coerceIn(0.55f, 0.92f)
+    var level = value.coerceIn(0.55f, 0.85f)
+    while (level > 0.3f && Color.hsv(hue, vivid, level).luminance() > 0.26f) level -= 0.03f
+    return Color.hsv(hue, vivid, level)
 }
 
 fun Color.darker(amount: Float): Color = lerp(this, Color.Black, amount)

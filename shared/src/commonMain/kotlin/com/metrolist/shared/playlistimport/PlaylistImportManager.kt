@@ -43,6 +43,7 @@ import org.jetbrains.compose.resources.getString
 import kotlin.math.abs
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
 private fun uriScheme(value: String): String? = Regex("^([A-Za-z][A-Za-z0-9+.-]*):").find(value)?.groupValues?.get(1)
 
@@ -97,10 +98,13 @@ class PlaylistImportManager(
                         if (index >= importTracks.size) break
                         val track = importTracks[index]
                         val cachedSong =
-                            cached[track.matchKey()]?.takeIf {
+                            (cached[track.matchKey()] ?: resolvedMutex.withLock { resolvedThisSession[track.matchKey()] })?.takeIf {
                                 track.isResolvedLocalReference || track.videoId == it.id || bestTrackMatch(track, listOf(it)) != null
                             }
-                        val song = cachedSong ?: resolveTrack(track, provider)
+                        val song =
+                            cachedSong ?: resolveTrack(track, provider)?.also { found ->
+                                resolvedMutex.withLock { resolvedThisSession[track.matchKey()] = found }
+                            }
                         results[index] =
                             song?.let {
                                 val customTitle = track.customTitle?.takeIf(String::isNotBlank)
@@ -504,6 +508,7 @@ class PlaylistImportManager(
                     metadataLookup = { videoId -> repository.getSongMetadata(videoId) },
                 ) {
                     for (searchQuery in searchQueries) {
+                        paceSearch()
                         val match =
                             bestTrackMatch(
                                 track,
@@ -689,11 +694,27 @@ class PlaylistImportManager(
     companion object {
         const val MAX_CSV_CHARACTERS = 50 * 1024 * 1024
         const val MAX_PLAYLIST_TRACKS = 100_000
-        private const val RESOLVE_CONCURRENCY = 4
+        private const val RESOLVE_CONCURRENCY = 2
         private const val RESOLVE_RETRIES = 3
-        private const val RESOLVE_RETRY_DELAY_MILLIS = 500L
+        private const val RESOLVE_RETRY_DELAY_MILLIS = 3_000L
+        private const val SEARCH_INTERVAL_MILLIS = 500L
         private const val REMOTE_ADD_RETRIES = 2
         private const val REMOTE_ADD_RETRY_DELAY_MILLIS = 500L
+
+        // O que já se encontrou fica em memória: se o YouTube pedir uma pausa a meio, repetir continua onde ficou.
+        private val resolvedMutex = Mutex()
+        private val resolvedThisSession = mutableMapOf<String, SongItem>()
+
+        private val searchGate = Mutex()
+        private var lastSearch: TimeSource.Monotonic.ValueTimeMark? = null
+
+        /** No máximo duas pesquisas por segundo: mais depressa do que isso, o YouTube bloqueia a ligação durante um bocado. */
+        private suspend fun paceSearch() {
+            searchGate.withLock {
+                lastSearch?.let { delay(SEARCH_INTERVAL_MILLIS.milliseconds - it.elapsedNow()) }
+                lastSearch = TimeSource.Monotonic.markNow()
+            }
+        }
 
         internal fun shouldRetryTrackResolution(attempt: Int): Boolean = attempt < RESOLVE_RETRIES - 1
 
@@ -724,7 +745,18 @@ class PlaylistImportManager(
         }
 
         private val FEATURE_CREDIT =
-            Regex("""\s*[(\[](?:feat\.?|ft\.?|featuring|with)\s[^)\]]*[)\]]|\s+(?:feat\.?|ft\.?|featuring)\s.*$""", RegexOption.IGNORE_CASE)
+            // O YouTube Music traduz o «feat.»: em português é «(com …)».
+            Regex(
+                """\s*[(\[](?:feat\.?|ft\.?|featuring|with|com|con|avec|mit)\s[^)\]]*[)\]]|\s+(?:feat\.?|ft\.?|featuring)\s.*$""",
+                RegexOption.IGNORE_CASE,
+            )
+
+        // Etiquetas que não mudam a música: «- 2011 Remaster», «(Official Video)». Remixes e versões ao vivo ficam de fora.
+        private val NEUTRAL_LABEL =
+            Regex(
+                """\s*[(\[][^)\]]*\b(?:remaster(?:ed)?|remasterizado|official|oficial|lyrics?|audio)\b[^)\]]*[)\]]|\s+-\s+(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?(?:\s+version)?\s*$""",
+                RegexOption.IGNORE_CASE,
+            )
 
         private val ARTIST_CREDIT_SEPARATOR =
             Regex("""\s*(?:,|&|\+|/|;|\b(?:featuring|feat|ft|with|vs|and|x)\b\.?)\s*""", RegexOption.IGNORE_CASE)
@@ -736,7 +768,7 @@ class PlaylistImportManager(
             fun normalized(value: String): String = value.lowercase().filter(Char::isLetterOrDigit)
 
             // YouTube Music titles credit guests ("Starboy (feat. Daft Punk)") that Spotify lists as co-artists.
-            fun normalizedTitle(value: String): String = normalized(value.replace(FEATURE_CREDIT, ""))
+            fun normalizedTitle(value: String): String = normalized(value.replace(FEATURE_CREDIT, "").replace(NEUTRAL_LABEL, ""))
             val title = normalizedTitle(track.title)
             if (title.isEmpty()) return null
 
@@ -784,9 +816,19 @@ class PlaylistImportManager(
             provider: ImportSourceType?,
         ): List<String> {
             val primary = resolutionSearchQuery(track) ?: return emptyList()
-            if (provider != ImportSourceType.SPOTIFY || track.album.isBlank()) return listOf(primary)
-            val withoutAlbum = listOf(track.title, track.artist).filter(String::isNotBlank).joinToString(" ")
-            return listOf(primary, withoutAlbum).distinct()
+            if (provider != ImportSourceType.SPOTIFY) return listOf(primary)
+            // Com muitos convidados a pesquisa perde-se: aí começa-se só pelo título e pelo primeiro artista.
+            val simplest =
+                listOf(
+                    track.title
+                        .replace(FEATURE_CREDIT, "")
+                        .replace(NEUTRAL_LABEL, "")
+                        .trim(),
+                    track.artist.substringBefore(',').trim(),
+                ).filter(String::isNotBlank)
+                    .joinToString(" ")
+            val crowded = track.artist.count { it == ',' } >= 2
+            return (if (crowded) listOf(simplest, primary) else listOf(primary, simplest)).distinct()
         }
 
         fun parseCsv(
