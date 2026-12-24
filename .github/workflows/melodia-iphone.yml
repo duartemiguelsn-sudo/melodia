@@ -1,5 +1,5 @@
 # Faz o ficheiro .ipa para instalar no iPhone. Corre só quando alguém carrega em «Run workflow».
-# «leve» salta a otimização global, que não cabe na memória do Mac grátis; «completa» tenta-a com mais memória.
+# «completa» é a normal (cerca de 1h35); «leve» salta a otimização global e fica de reserva, se faltar memória no Mac grátis.
 name: Melodia iPhone
 
 on:
@@ -8,7 +8,7 @@ on:
       versoes:
         description: Versões a fazer
         type: choice
-        default: '["leve"]'
+        default: '["completa"]'
         options:
           - '["leve"]'
           - '["completa"]'
