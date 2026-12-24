@@ -28,6 +28,7 @@ App de música para iPhone, com uma disposição parecida à do Spotify, feita a
 - **Importar:** só com o link de uma playlist pública, até 200 músicas do Spotify. No máximo 2 pesquisas por segundo: a 23/12 a versão rápida (cerca de 12 músicas por segundo) fez a Google bloquear a ligação do PC durante um bocado. Não subir esse ritmo nem repetir importações grandes em testes. O que já se encontrou fica em memória, por isso repetir continua onde ficou.
 - Quarta volta: leitor com a cor da capa até ao fundo, barra presa ao descer, cartões do artista e dos créditos.
 - Terceira volta ao desenho feita e vista no PC: letra Figtree, ícones Phosphor (`scripts/melodia_icones.py`, já corrido; licenças em `licenses/`), menus «⋮» numa só folha, definições e histórico sem caixas, estatísticas, «Ouvir em conjunto», capas das listas automáticas e capas nos mosaicos de géneros. As opções de tema, letra, separadores e estilo do leitor estão escondidas no telemóvel (`SettingsOrganization.kt`).
+- **Ícone próprio** (escolhido pelo Duarte a 24/12): onda de som de cinco colunas redondas, a do meio mais alta e verde, em fundo escuro. O símbolo a branco (`logo.png`) está no Sobre e nas playlists sem capa.
 - Segunda volta ao desenho feita e vista no PC: animações, deslizar para a fila, botão verde fixo, menu lateral, «Criar», página de artista.
 
 - O Top 50 de Portugal importou 49 de 50 no PC (23/12). Importar o mesmo link duas vezes cria duas playlists com o mesmo nome.
@@ -35,5 +36,5 @@ App de música para iPhone, com uma disposição parecida à do Spotify, feita a
 ## Falta
 1. A Melodia-4 (commit 693b421, versão completa) está instalada no iPhone. A Apple obriga a renovar a cada 7 dias (AltStore, «Refresh All»).
 2. Testar no iPhone: descarregar playlist e ver o anel verde encher, ecrã bloqueado, transições, vibração, cor da capa até ao topo do ecrã.
-3. Desenho ainda do Metrolist: retrospetiva e equalizador. Ícone da app: três opções mostradas ao Duarte a 24/12, por escolher. A página «Armazenamento» verdadeira só existe no iPhone (no PC vê-se com números inventados).
+3. Desenho ainda do Metrolist: retrospetiva e equalizador. A página «Armazenamento» verdadeira só existe no iPhone (no PC vê-se com números inventados).
 4. As páginas à parte (letras, canais) não foram todas vistas com o desenho novo.

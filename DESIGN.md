@@ -16,6 +16,7 @@ Referência: a app do Spotify no iPhone (disposição e gestos). Sem o logótipo
 - **Cartão da letra:** cor viva da capa (`lyricsTint`), o que já se cantou a branco e o que falta a preto.
 - **Armazenamento:** uma só barra dividida pelo que ocupa espaço (descarregadas a verde, cópias e imagens em cinzentos) e por baixo a legenda, que também serve para apagar (Miller: tudo num grupo).
 - **Sobre:** ícone, versão, três ligações e quem fez o Metrolist, em linhas lisas (Hick).
+- **Ícone da app:** onda de som com cinco colunas de pontas redondas em fundo `#121212`; a do meio é a mais alta e a única verde (Von Restorff). Alturas 72, 124, 188, 124, 72, largura 28, passo 45, numa grelha de 256 reduzida a 80 %.
 - **Playlists próprias:** «Adicionar uma música» é a primeira linha da lista, do tamanho de uma música. Nada flutua por cima das músicas.
 - **Margens do ecrã:** a página que recebe `routePadding` tem de o consumir (`consumeWindowInsets`), senão a barra das horas conta duas vezes. O ecrã de teste do PC imita as margens do iPhone (59 e 34 dp).
 - **Palavras:** «playlist», «Ir para o artista», tratar por «tu».
