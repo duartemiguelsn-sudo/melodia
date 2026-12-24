@@ -34,7 +34,7 @@ App de música para iPhone, com uma disposição parecida à do Spotify, feita a
 - O Top 50 de Portugal importou 49 de 50 no PC (23/12). Importar o mesmo link duas vezes cria duas playlists com o mesmo nome.
 
 ## Falta
-1. A Melodia-4 (commit 693b421, versão completa) está instalada no iPhone. A Apple obriga a renovar a cada 7 dias (AltStore, «Refresh All»).
+1. A Melodia-5 (commit 5284fc0, versão completa) está pronta em `build/iphone/`, por instalar. No iPhone está a Melodia-4 (commit 693b421). A Apple obriga a renovar a cada 7 dias (AltStore, «Refresh All»).
 2. Testar no iPhone: descarregar playlist e ver o anel verde encher, ecrã bloqueado, transições, vibração, cor da capa até ao topo do ecrã.
 3. Desenho ainda do Metrolist: retrospetiva e equalizador. A página «Armazenamento» verdadeira só existe no iPhone (no PC vê-se com números inventados).
 4. As páginas à parte (letras, canais) não foram todas vistas com o desenho novo.
