@@ -1,6 +1,5 @@
 package com.metrolist.shared.ui.settings
 
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -30,9 +29,7 @@ import com.metrolist.shared.generated.resources.clear_image_cache_dialog
 import com.metrolist.shared.generated.resources.clear_song_cache
 import com.metrolist.shared.generated.resources.clear_song_cache_dialog
 import com.metrolist.shared.generated.resources.continue_action
-import com.metrolist.shared.generated.resources.default_app_storage
 import com.metrolist.shared.generated.resources.disable
-import com.metrolist.shared.generated.resources.download_location
 import com.metrolist.shared.generated.resources.downloaded_songs
 import com.metrolist.shared.generated.resources.downloads
 import com.metrolist.shared.generated.resources.enable_song_cache
@@ -43,6 +40,9 @@ import com.metrolist.shared.generated.resources.image_cache
 import com.metrolist.shared.generated.resources.library_offline_songs
 import com.metrolist.shared.generated.resources.max_image_cache_size
 import com.metrolist.shared.generated.resources.max_song_cache_size
+import com.metrolist.shared.generated.resources.melodia_storage_downloads_hint
+import com.metrolist.shared.generated.resources.melodia_storage_images_hint
+import com.metrolist.shared.generated.resources.melodia_storage_songs_hint
 import com.metrolist.shared.generated.resources.ok
 import com.metrolist.shared.generated.resources.song_cache
 import com.metrolist.shared.generated.resources.unlimited
@@ -51,13 +51,12 @@ import com.metrolist.shared.settings.Settings
 import com.metrolist.shared.storage.IosAudioDownloadManager
 import com.metrolist.shared.storage.ResizableImageDiskCache
 import com.metrolist.shared.storage.SongCacheLimitsMb
-import com.metrolist.shared.storage.cacheAllocationBytes
 import com.metrolist.shared.storage.imageCacheLimitOptions
 import com.metrolist.shared.storage.songCacheLimitIndex
-import com.metrolist.shared.storage.storageUsageFraction
-import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.melodia.MelodiaStorageOverview
+import com.metrolist.shared.ui.melodia.MelodiaStorageShare
+import com.metrolist.shared.ui.melodia.MelodiaSwitch
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
-import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -66,9 +65,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-import platform.Foundation.NSFileManager
-import platform.Foundation.NSFileSystemSize
-import platform.Foundation.NSNumber
 import kotlin.math.roundToInt
 
 private data class StorageConfirmation(
@@ -78,7 +74,6 @@ private data class StorageConfirmation(
     val action: suspend () -> Unit,
 )
 
-@OptIn(ExperimentalForeignApi::class)
 @Composable
 fun IosStorageSettingsPage(
     manager: IosAudioDownloadManager,
@@ -92,7 +87,6 @@ fun IosStorageSettingsPage(
     val imageCache = remember { imageLoader.diskCache as ResizableImageDiskCache }
     val usage by manager.storageUsageUpdates.collectAsState()
     var imageBytes by remember { mutableLongStateOf(0L) }
-    var capacity by remember { mutableLongStateOf(0L) }
     var maxCacheMb by remember { mutableIntStateOf(Settings.shared.maxSongCacheSize) }
     var maxImageMb by remember { mutableIntStateOf(Settings.shared.maxImageCacheSize) }
     var cacheEnabled by remember { mutableStateOf(Settings.shared.songCacheEnabled) }
@@ -105,17 +99,7 @@ fun IosStorageSettingsPage(
     val imageLimits = remember(maxImageMb) { imageCacheLimitOptions(maxImageMb) }
 
     suspend fun refreshImageUsage() {
-        val (images, diskCapacity) =
-            withContext(Dispatchers.IO) {
-                imageCache.size to
-                    (
-                        NSFileManager.defaultManager
-                            .attributesOfFileSystemForPath(imageCache.directory.toString(), error = null)
-                            ?.get(NSFileSystemSize) as? NSNumber
-                    )?.longLongValue
-            }
-        imageBytes = images
-        capacity = diskCapacity ?: 0L
+        imageBytes = withContext(Dispatchers.IO) { imageCache.size }
     }
 
     fun perform(action: suspend () -> Unit) {
@@ -212,41 +196,32 @@ fun IosStorageSettingsPage(
     val clearImagesMessage = stringResource(Res.string.clear_image_cache_dialog)
 
     StorageContent(modifier) {
-        StorageSummary(
-            (usage?.cacheBytes ?: 0L) + imageBytes,
-            cacheAllocationBytes(maxCacheMb, maxImageMb),
-            loading = usage == null,
-        )
-        StorageSection {
-            StorageUsageRow(
-                MetrolistIcons.Outlined.Download,
-                downloadsTitle,
-                sizeLabel(usage?.downloadBytes ?: 0L),
-                storageUsageFraction(usage?.downloadBytes ?: 0L, capacity),
-                isFirst = true,
-                onClick = {
+        MelodiaStorageOverview(
+            listOf(
+                MelodiaStorageShare(
+                    downloadsTitle,
+                    stringResource(Res.string.melodia_storage_downloads_hint),
+                    usage?.downloadBytes ?: 0L,
+                    clearDownloads,
+                ) {
                     if (!busy) {
-                        confirmation =
-                            StorageConfirmation(clearDownloads, clearDownloadsMessage) { manager.clearDownloads() }
+                        confirmation = StorageConfirmation(clearDownloads, clearDownloadsMessage) { manager.clearDownloads() }
                     }
                 },
-                onClickLabel = clearDownloads,
-            )
-            StorageUsageRow(
-                MetrolistIcons.Outlined.MusicNote,
-                songTitle,
-                sizeLabel(usage?.cacheBytes ?: 0L),
-                storageUsageFraction(usage?.cacheBytes ?: 0L, if (maxCacheMb < 0) capacity else maxCacheMb * 1024L * 1024L),
-                onClick = { if (!busy) confirmation = StorageConfirmation(clearSongs, clearSongsMessage) { manager.clearCache() } },
-                onClickLabel = clearSongs,
-            )
-            StorageUsageRow(
-                MetrolistIcons.Outlined.Image,
-                imageTitle,
-                sizeLabel(imageBytes),
-                storageUsageFraction(imageBytes, maxImageMb * 1024L * 1024L),
-                isLast = true,
-                onClick = {
+                MelodiaStorageShare(
+                    songTitle,
+                    stringResource(Res.string.melodia_storage_songs_hint),
+                    usage?.cacheBytes ?: 0L,
+                    clearSongs,
+                ) {
+                    if (!busy) confirmation = StorageConfirmation(clearSongs, clearSongsMessage) { manager.clearCache() }
+                },
+                MelodiaStorageShare(
+                    imageTitle,
+                    stringResource(Res.string.melodia_storage_images_hint),
+                    imageBytes,
+                    clearImages,
+                ) {
                     if (!busy) {
                         confirmation =
                             StorageConfirmation(clearImages, clearImagesMessage) {
@@ -258,20 +233,16 @@ fun IosStorageSettingsPage(
                             }
                     }
                 },
-                onClickLabel = clearImages,
-            )
-        }
+            ),
+            loading = usage == null,
+        )
         StorageSection(downloadsTitle) {
             StorageSettingRow(
                 stringResource(Res.string.downloaded_songs),
-                settingsPageSubtitle(
-                    stringResource(Res.string.library_offline_songs),
-                    "${sizeLabel(usage?.downloadBytes ?: 0L)}/$unlimited",
-                ),
+                stringResource(Res.string.library_offline_songs),
                 isFirst = true,
                 onClick = onNavigateToDownloads,
             )
-            StorageSettingRow(stringResource(Res.string.download_location), stringResource(Res.string.default_app_storage))
             StorageSettingRow(
                 stringResource(Res.string.auto_download_on_like),
                 checked = autoDownloadOnLike,
@@ -279,7 +250,7 @@ fun IosStorageSettingsPage(
                     autoDownloadOnLike = !autoDownloadOnLike
                     Settings.shared.autoDownloadOnLike = autoDownloadOnLike
                 },
-                trailingContent = { Switch(autoDownloadOnLike, onCheckedChange = null) },
+                trailingContent = { MelodiaSwitch(autoDownloadOnLike, onCheckedChange = null) },
             )
             val keepDownloaded = Settings.shared.autoDownloadPlaylistAdditions
             StorageSettingRow(
@@ -288,7 +259,7 @@ fun IosStorageSettingsPage(
                 checked = keepDownloaded,
                 onClick = { Settings.shared.autoDownloadPlaylistAdditions = !keepDownloaded },
                 isLast = true,
-                trailingContent = { Switch(keepDownloaded, onCheckedChange = null) },
+                trailingContent = { MelodiaSwitch(keepDownloaded, onCheckedChange = null) },
             )
         }
         StorageSection(songTitle) {
@@ -301,7 +272,7 @@ fun IosStorageSettingsPage(
                     cacheEnabled = !cacheEnabled
                     Settings.shared.songCacheEnabled = cacheEnabled
                 },
-                trailingContent = { Switch(cacheEnabled, onCheckedChange = null) },
+                trailingContent = { MelodiaSwitch(cacheEnabled, onCheckedChange = null) },
             )
             StorageSliderRow(
                 stringResource(Res.string.max_song_cache_size),

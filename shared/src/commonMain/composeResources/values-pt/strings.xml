@@ -2957,4 +2957,14 @@
     <string name="melodia_import_missing">Não encontrei</string>
     <string name="melodia_import_open">Abrir playlist</string>
     <string name="melodia_import_again">Importar outra</string>
+    <string name="melodia_storage_used">Espaço usado</string>
+    <string name="melodia_storage_downloads_hint">Para ouvir sem internet</string>
+    <string name="melodia_storage_songs_hint">Cópias para não voltar a gastar dados</string>
+    <string name="melodia_storage_images_hint">Capas já vistas, para abrirem logo</string>
+    <string name="melodia_about_version">Versão %1$s</string>
+    <string name="melodia_about_based">Feita a partir do Metrolist, uma app de código aberto. Para uso pessoal.</string>
+    <string name="melodia_about_code">Código da Melodia</string>
+    <string name="melodia_about_original">Metrolist, a app original</string>
+    <string name="melodia_about_license">Licença GPL-3.0</string>
+    <string name="melodia_about_authors">Quem fez o Metrolist</string>
 </resources>

@@ -4,7 +4,6 @@
 
 package com.metrolist.shared.ui.mobile
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
@@ -229,6 +228,7 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.components.BottomSheet
 import com.metrolist.shared.ui.components.COLLAPSED_ANCHOR
 import com.metrolist.shared.ui.components.ChipShelf
+import com.metrolist.shared.ui.components.CollectionPreviews
 import com.metrolist.shared.ui.components.DynamicNotificationPill
 import com.metrolist.shared.ui.components.EXPANDED_ANCHOR
 import com.metrolist.shared.ui.components.HomeLoadingPlaceholder
@@ -239,7 +239,6 @@ import com.metrolist.shared.ui.components.PopupContent
 import com.metrolist.shared.ui.components.PopupVisibility
 import com.metrolist.shared.ui.components.RefreshIndicator
 import com.metrolist.shared.ui.components.SongSwipeActions
-import com.metrolist.shared.ui.components.SwipeBackLayout
 import com.metrolist.shared.ui.components.UnavailableSongSnackbar
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.components.isLikedAsState
@@ -263,12 +262,13 @@ import com.metrolist.shared.ui.melodia.MelodiaIconButton
 import com.metrolist.shared.ui.melodia.MelodiaImportScreen
 import com.metrolist.shared.ui.melodia.MelodiaMiniPlayer
 import com.metrolist.shared.ui.melodia.MelodiaMiniPlayerHeight
+import com.metrolist.shared.ui.melodia.MelodiaPages
 import com.metrolist.shared.ui.melodia.MelodiaPlayer
 import com.metrolist.shared.ui.melodia.MelodiaShell
 import com.metrolist.shared.ui.melodia.MelodiaTab
 import com.metrolist.shared.ui.melodia.MelodiaTitle
 import com.metrolist.shared.ui.melodia.melodiaBrowseTiles
-import com.metrolist.shared.ui.melodia.melodiaPageTransition
+import com.metrolist.shared.ui.melodia.pageEdgeShadow
 import com.metrolist.shared.ui.menu.ContentUndoHintsSnackbar
 import com.metrolist.shared.ui.menu.HiddenHomeItemsSnackbar
 import com.metrolist.shared.ui.menu.settingsPage
@@ -828,9 +828,19 @@ fun MobileApp(
 
     fun openItem(item: YTItem) {
         when (item) {
-            is SongItem -> playbackController.play(item)
-            is EpisodeItem -> playbackController.play(item.toSongItem())
-            else -> routeForMobileItem(item)?.let(::open)
+            is SongItem -> {
+                playbackController.play(item)
+            }
+
+            is EpisodeItem -> {
+                playbackController.play(item.toSongItem())
+            }
+
+            else -> {
+                // A página que se abre começa logo com a capa e o nome que já se estavam a ver.
+                CollectionPreviews.record(item)
+                routeForMobileItem(item)?.let(::open)
+            }
         }
     }
 
@@ -1959,70 +1969,55 @@ fun MobileApp(
                             }
                         }
 
-                        // Depois de arrastar para voltar, a página já saiu com o dedo: não se repete a animação.
-                        var swipedBack by remember { mutableStateOf(false) }
-                        LaunchedEffect(routeStack.size) { swipedBack = false }
-                        SwipeBackLayout(
-                            enabled = routeStack.isNotEmpty(),
-                            onBack = {
-                                swipedBack = true
-                                back()
-                            },
-                            previousContent = { Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) },
-                        ) {
-                            val navigationMotion = rememberNavigationMotion()
-                            NavSharedTransitionLayout {
-                                AnimatedContent(
-                                    targetState = Triple(routeStack.size, routeStack.lastOrNull(), currentRoute),
-                                    contentKey = { target ->
-                                        target.second?.saveableStateKey(target.third) ?: "tab:${target.third}"
+                        val navigationMotion = rememberNavigationMotion()
+                        NavSharedTransitionLayout {
+                            MelodiaPages(
+                                target = Triple(routeStack.size, routeStack.lastOrNull(), currentRoute),
+                                previous =
+                                    previousRoute?.let {
+                                        Triple(routeStack.size - 1, routeStack.getOrNull(routeStack.size - 2), it)
                                     },
-                                    transitionSpec = {
-                                        melodiaPageTransition(
-                                            initialState.first,
-                                            targetState.first,
-                                            navigationMotion.enabled && !swipedBack,
-                                        )
-                                    },
-                                    label = "mobileNavigation",
-                                ) { (_, entry, route) ->
-                                    NavigationDestination(route.motionScreen, this) {
-                                        val stateKey = entry?.saveableStateKey(route) ?: "tab:$route"
-                                        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
-                                            routeStateHolder.SaveableStateProvider(stateKey) {
-                                                if (entry == null) {
-                                                    Column {
-                                                        TabHeader(route)
-                                                        Box(Modifier.weight(1f)) {
-                                                            RenderRoute(
-                                                                route,
-                                                                null,
-                                                                PaddingValues(bottom = routePadding.calculateBottomPadding()),
-                                                            )
-                                                        }
+                                depth = { it.first },
+                                contentKey = { (_, entry, route) -> entry?.saveableStateKey(route) ?: "tab:$route" },
+                                animated = navigationMotion.enabled,
+                                onBack = ::back,
+                            ) { (_, entry, route) ->
+                                NavigationDestination(route.motionScreen, this) {
+                                    val stateKey = entry?.saveableStateKey(route) ?: "tab:$route"
+                                    Box(Modifier.fillMaxSize().pageEdgeShadow().background(MaterialTheme.colorScheme.surface)) {
+                                        routeStateHolder.SaveableStateProvider(stateKey) {
+                                            if (entry == null) {
+                                                Column {
+                                                    TabHeader(route)
+                                                    Box(Modifier.weight(1f)) {
+                                                        RenderRoute(
+                                                            route,
+                                                            null,
+                                                            PaddingValues(bottom = routePadding.calculateBottomPadding()),
+                                                        )
                                                     }
-                                                } else {
-                                                    RenderRoute(route, entry, routePadding)
                                                 }
+                                            } else {
+                                                RenderRoute(route, entry, routePadding)
                                             }
-                                            // As listas desvanecem-se antes de chegarem ao mini-leitor.
-                                            if (playbackState.currentSong != null && route != MobileRoute.Wrapped) {
-                                                val fade = MaterialTheme.colorScheme.surface
-                                                Spacer(
-                                                    Modifier
-                                                        .align(Alignment.BottomCenter)
-                                                        .padding(bottom = routePadding.calculateBottomPadding())
-                                                        .fillMaxWidth()
-                                                        .height(playerContentPadding + 28.dp)
-                                                        .background(
-                                                            Brush.verticalGradient(
-                                                                0f to fade.copy(alpha = 0f),
-                                                                0.6f to fade.copy(alpha = 0.92f),
-                                                                1f to fade,
-                                                            ),
+                                        }
+                                        // As listas desvanecem-se antes de chegarem ao mini-leitor.
+                                        if (playbackState.currentSong != null && route != MobileRoute.Wrapped) {
+                                            val fade = MaterialTheme.colorScheme.surface
+                                            Spacer(
+                                                Modifier
+                                                    .align(Alignment.BottomCenter)
+                                                    .padding(bottom = routePadding.calculateBottomPadding())
+                                                    .fillMaxWidth()
+                                                    .height(playerContentPadding + 28.dp)
+                                                    .background(
+                                                        Brush.verticalGradient(
+                                                            0f to fade.copy(alpha = 0f),
+                                                            0.6f to fade.copy(alpha = 0.92f),
+                                                            1f to fade,
                                                         ),
-                                                )
-                                            }
+                                                    ),
+                                            )
                                         }
                                     }
                                 }

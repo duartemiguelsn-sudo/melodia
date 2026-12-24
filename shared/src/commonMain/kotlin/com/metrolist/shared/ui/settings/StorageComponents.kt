@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -49,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.calculating
@@ -61,6 +64,7 @@ import com.metrolist.shared.ui.components.AlertDialog
 import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.melodia.MelodiaSlider
+import com.metrolist.shared.ui.melodia.headingColor
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.ui.utils.rememberFileSizeFormatter
@@ -71,10 +75,15 @@ fun StorageContent(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val phone = !LocalUseDesktopUi.current
     Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
-            Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            Modifier
+                .widthIn(
+                    max = 640.dp,
+                ).fillMaxWidth()
+                .padding(horizontal = if (phone) 16.dp else 20.dp, vertical = if (phone) 12.dp else 24.dp),
+            verticalArrangement = Arrangement.spacedBy(if (phone) 28.dp else 16.dp),
             content = content,
         )
     }
@@ -160,7 +169,12 @@ fun StorageSection(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (title != null) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Text(
+                title,
+                style = if (LocalUseDesktopUi.current) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                fontWeight = if (LocalUseDesktopUi.current) null else FontWeight.Bold,
+                color = MaterialTheme.colorScheme.headingColor,
+            )
         }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp), content = content)
     }
@@ -177,6 +191,7 @@ private fun StorageTile(
     content: @Composable () -> Unit,
 ) {
     val haptics = rememberMetrolistHaptics()
+    val phone = !LocalUseDesktopUi.current
     val shape =
         RoundedCornerShape(
             topStart = if (isFirst) 24.dp else 4.dp,
@@ -186,7 +201,7 @@ private fun StorageTile(
         )
     Surface(
         modifier =
-            Modifier.fillMaxWidth().clip(shape).then(
+            Modifier.fillMaxWidth().then(if (phone) Modifier else Modifier.clip(shape)).then(
                 when {
                     onClick == null -> {
                         Modifier
@@ -204,10 +219,15 @@ private fun StorageTile(
                     }
                 },
             ),
-        shape = shape,
+        shape = if (phone) RectangleShape else shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
     ) {
-        Box(Modifier.heightIn(min = 56.dp).padding(16.dp)) { content() }
+        Box(
+            Modifier.heightIn(min = 56.dp).padding(if (phone) PaddingValues(vertical = 8.dp) else PaddingValues(16.dp)),
+            Alignment.CenterStart,
+        ) {
+            content()
+        }
     }
 }
 

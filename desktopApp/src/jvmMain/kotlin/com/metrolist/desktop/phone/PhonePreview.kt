@@ -7,14 +7,19 @@ package com.metrolist.desktop.phone
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
@@ -51,10 +56,29 @@ import com.metrolist.desktop.youtube.DesktopPageBoundTokenHost
 import com.metrolist.desktop.youtube.DesktopPageBoundTokenRuntime
 import com.metrolist.innertubex.extraction.ContentHints
 import com.metrolist.shared.db.MusicDatabase
+import com.metrolist.shared.generated.resources.Res
+import com.metrolist.shared.generated.resources.auto_download_on_like
+import com.metrolist.shared.generated.resources.downloaded_songs
+import com.metrolist.shared.generated.resources.downloads
+import com.metrolist.shared.generated.resources.image_cache
+import com.metrolist.shared.generated.resources.library_offline_songs
+import com.metrolist.shared.generated.resources.max_song_cache_size
+import com.metrolist.shared.generated.resources.melodia_storage_downloads_hint
+import com.metrolist.shared.generated.resources.melodia_storage_images_hint
+import com.metrolist.shared.generated.resources.melodia_storage_songs_hint
+import com.metrolist.shared.generated.resources.song_cache
 import com.metrolist.shared.model.SongItem
 import com.metrolist.shared.settings.Settings
+import com.metrolist.shared.ui.melodia.MelodiaStorageOverview
+import com.metrolist.shared.ui.melodia.MelodiaStorageShare
+import com.metrolist.shared.ui.melodia.MelodiaSwitch
 import com.metrolist.shared.ui.mobile.MobileApp
 import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
+import com.metrolist.shared.ui.settings.SettingsPageId
+import com.metrolist.shared.ui.settings.StorageContent
+import com.metrolist.shared.ui.settings.StorageSection
+import com.metrolist.shared.ui.settings.StorageSettingRow
+import com.metrolist.shared.ui.settings.StorageSliderRow
 import com.metrolist.shared.ui.theme.ThemeColorExtractor
 import com.metrolist.shared.ui.theme.getGradientColors
 import com.metrolist.shared.utils.artworkColors
@@ -69,6 +93,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import org.koin.core.context.GlobalContext
@@ -162,10 +187,57 @@ fun PhonePreview() {
                 },
                 onDownloadPlaylist = { 0 },
                 onRemovePlaylistDownloads = { _, _ -> 0 },
-                iosSettingsPageContent = { page, _ -> Text(page.name) },
+                iosSettingsPageContent = { page, _ -> if (page == SettingsPageId.STORAGE) StorageSample() else Text(page.name) },
                 formatHistoryMonth = { formatHistoryMonth(it) },
                 loginContent = { _, _, _, _ -> Text("Login") },
             )
+        }
+    }
+}
+
+/** A página verdadeira só existe no iPhone: aqui vê-se o desenho com números inventados. */
+@Composable
+private fun StorageSample() {
+    fun mb(value: Int) = value * 1024L * 1024L
+    var on by remember { mutableStateOf(true) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        StorageContent {
+            MelodiaStorageOverview(
+                listOf(
+                    MelodiaStorageShare(
+                        stringResource(Res.string.downloads),
+                        stringResource(Res.string.melodia_storage_downloads_hint),
+                        mb(412),
+                        "",
+                    ) {},
+                    MelodiaStorageShare(
+                        stringResource(Res.string.song_cache),
+                        stringResource(Res.string.melodia_storage_songs_hint),
+                        mb(168),
+                        "",
+                    ) {},
+                    MelodiaStorageShare(
+                        stringResource(Res.string.image_cache),
+                        stringResource(Res.string.melodia_storage_images_hint),
+                        mb(26),
+                        "",
+                    ) {},
+                ),
+                loading = false,
+            )
+            StorageSection(stringResource(Res.string.downloads)) {
+                StorageSettingRow(
+                    stringResource(Res.string.downloaded_songs),
+                    stringResource(Res.string.library_offline_songs),
+                    onClick = {},
+                )
+                StorageSettingRow(stringResource(Res.string.auto_download_on_like), checked = on, onClick = { on = !on }) {
+                    MelodiaSwitch(on, onCheckedChange = null)
+                }
+            }
+            StorageSection(stringResource(Res.string.song_cache)) {
+                StorageSliderRow(stringResource(Res.string.max_song_cache_size), "168 MB/1 GB", 3f, {}, 7)
+            }
         }
     }
 }
@@ -248,7 +320,8 @@ fun runHeadlessPhone(ready: () -> Boolean): Unit =
                                 frame.encodeToData(EncodedImageFormat.PNG)!!.bytes
                             }
 
-                            "/drag" -> {
+                            // «dragshot» fotografa com o dedo ainda no ecrã, para se verem os gestos a meio.
+                            "/drag", "/dragshot" -> {
                                 val x2 = coordinate("x2")
                                 val y2 = coordinate("y2")
                                 send(PointerEventType.Press, x, y)
@@ -256,8 +329,15 @@ fun runHeadlessPhone(ready: () -> Boolean): Unit =
                                     delay(12)
                                     send(PointerEventType.Move, x + (x2 - x) * step / 20, y + (y2 - y) * step / 20)
                                 }
+                                val held =
+                                    if (exchange.requestURI.path == "/dragshot") {
+                                        delay(150)
+                                        frame.encodeToData(EncodedImageFormat.PNG)!!.bytes
+                                    } else {
+                                        "ok".encodeToByteArray()
+                                    }
                                 send(PointerEventType.Release, x2, y2)
-                                "ok".encodeToByteArray()
+                                held
                             }
 
                             "/type" -> {

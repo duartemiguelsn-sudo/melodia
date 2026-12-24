@@ -6056,4 +6056,15 @@
     <string name="melodia_import_missing">Not found</string>
     <string name="melodia_import_open">Open playlist</string>
     <string name="melodia_import_again">Import another</string>
+    <string name="melodia_storage_used">Space used</string>
+    <string name="melodia_storage_downloads_hint">To listen without internet</string>
+    <string name="melodia_storage_songs_hint">Copies that save mobile data</string>
+    <string name="melodia_storage_images_hint">Covers you have seen, so they open at once</string>
+    <!-- Translators: %1$s is a version number. -->
+    <string name="melodia_about_version">Version %1$s</string>
+    <string name="melodia_about_based">Built on Metrolist, an open source app. For personal use.</string>
+    <string name="melodia_about_code">Melodia source code</string>
+    <string name="melodia_about_original">Metrolist, the original app</string>
+    <string name="melodia_about_license">GPL-3.0 license</string>
+    <string name="melodia_about_authors">The people behind Metrolist</string>
 </resources>

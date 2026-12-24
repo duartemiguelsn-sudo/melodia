@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.ui.components.AutoPlaylistThumbnail
@@ -83,6 +84,7 @@ fun MelodiaMenuRow(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     leading: (@Composable () -> Unit)? = null,
+    leadingGap: Dp = 16.dp,
     hint: String? = null,
     selected: Boolean = false,
     checked: Boolean = false,
@@ -111,7 +113,7 @@ fun MelodiaMenuRow(
             Spacer(Modifier.width(16.dp))
         } else if (leading != null) {
             leading()
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(leadingGap))
         }
         Column(Modifier.weight(1f)) {
             Text(

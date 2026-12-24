@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.metrolist.shared.generated.resources.Res
 import com.metrolist.shared.generated.resources.action_download
+import com.metrolist.shared.generated.resources.add_a_song
 import com.metrolist.shared.generated.resources.downloaded
 import com.metrolist.shared.generated.resources.melodia_browse_all
 import com.metrolist.shared.model.AlbumItem
@@ -585,6 +586,22 @@ fun MelodiaCollectionActions(
             }
         }
     }
+}
+
+/** Primeira linha das playlists próprias. Fica na lista, em vez de flutuar por cima das músicas. */
+@Composable
+fun MelodiaAddSongRow(onClick: () -> Unit) {
+    MelodiaMenuRow(
+        stringResource(Res.string.add_a_song),
+        onClick,
+        Modifier.height(66.dp),
+        leadingGap = 12.dp,
+        leading = {
+            Box(Modifier.size(48.dp).clip(RoundedCornerShape(4.dp)).background(MelodiaColors.Raised), Alignment.Center) {
+                Icon(MetrolistIcons.Filled.Add, null, tint = MelodiaColors.Muted, modifier = Modifier.size(26.dp))
+            }
+        },
+    )
 }
 
 /** Descarregar: um anel verde enche-se com as músicas que já chegaram e acaba num visto que salta. */

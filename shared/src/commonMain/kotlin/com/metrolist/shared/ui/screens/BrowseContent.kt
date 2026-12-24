@@ -74,6 +74,7 @@ import com.metrolist.shared.model.canonicalHomeItemId
 import com.metrolist.shared.model.homeSectionLayout
 import com.metrolist.shared.model.toSongItem
 import com.metrolist.shared.ui.LocalIsTv
+import com.metrolist.shared.ui.components.CollapsingTopAppBar
 import com.metrolist.shared.ui.components.ContainedLoadingIndicator
 import com.metrolist.shared.ui.components.GenreCard
 import com.metrolist.shared.ui.components.SectionTitle
@@ -82,6 +83,7 @@ import com.metrolist.shared.ui.components.YTListItem
 import com.metrolist.shared.ui.components.images.ImageLoadingPlaceholder
 import com.metrolist.shared.ui.components.rememberItemPlayback
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.tv.tvFocusHighlight
 import com.metrolist.shared.ui.utils.DragScrollableGrid
 import com.metrolist.shared.ui.utils.desktopArrowScroll
@@ -135,11 +137,28 @@ fun BrowseContent(
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
+            val pageTitle = title.orEmpty().ifBlank { stringResource(Res.string.browse) }
+            val back: @Composable () -> Unit = {
+                if (onBackClick != null) {
+                    IconButton(
+                        onClick = onBackClick,
+                        // The grid starts behind this bar, so D-pad focus search never treats it as below.
+                        modifier = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
+                        shapes = IconButtonDefaults.shapes(),
+                    ) {
+                        Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
+                    }
+                }
+            }
+            if (!LocalUseDesktopUi.current) {
+                CollapsingTopAppBar(pageTitle, navigationIcon = back, scrollBehavior = scrollBehavior)
+                return@Scaffold
+            }
             TwoRowsTopAppBar(
                 expandedHeight = 128.dp,
                 title = { expanded ->
                     Text(
-                        title.orEmpty().ifBlank { stringResource(Res.string.browse) },
+                        pageTitle,
                         style =
                             if (expanded) {
                                 MaterialTheme.typography.headlineMediumEmphasized
@@ -158,18 +177,7 @@ fun BrowseContent(
                             },
                     )
                 },
-                navigationIcon = {
-                    if (onBackClick != null) {
-                        IconButton(
-                            onClick = onBackClick,
-                            // The grid starts behind this bar, so D-pad focus search never treats it as below.
-                            modifier = Modifier.focusProperties { if (isTv && hasFocusableContent) down = contentFocusRequester },
-                            shapes = IconButtonDefaults.shapes(),
-                        ) {
-                            Icon(MetrolistIcons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.back))
-                        }
-                    }
-                },
+                navigationIcon = back,
                 scrollBehavior = scrollBehavior,
             )
         },

@@ -96,6 +96,7 @@ import com.metrolist.shared.ui.components.SongSelectionControls
 import com.metrolist.shared.ui.components.SongSwipeActions
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.melodia.LocalMelodiaDownloads
+import com.metrolist.shared.ui.melodia.MelodiaCollectionLoading
 import com.metrolist.shared.ui.melodia.MelodiaDownloads
 import com.metrolist.shared.ui.navigation.navigationPopupSource
 import com.metrolist.shared.ui.playback.PlaybackController
@@ -164,7 +165,8 @@ internal fun MobileAlbumScreen(
 
     when {
         isLoading && albumPage == null -> {
-            LoadingScreen(modifier.fillMaxSize())
+            CollectionPreviews.album(albumId)?.let { MelodiaCollectionLoading(it, onBack, modifier) }
+                ?: LoadingScreen(modifier.fillMaxSize())
         }
 
         albumPage == null -> {
@@ -466,6 +468,7 @@ internal fun MobilePlaylistScreen(
     val scope = rememberCoroutineScope()
     val editMutex = remember(playlistId) { Mutex() }
     val missingPlaylistText = stringResource(Res.string.playlist_removed_from_youtube)
+    val preview = remember(playlistId) { CollectionPreviews.playlist(playlistId) }
     var isLoading by remember(playlistId) { mutableStateOf(true) }
     var loadError by remember(playlistId) { mutableStateOf<String?>(null) }
     var reloadKey by remember(playlistId) { mutableIntStateOf(0) }
@@ -617,7 +620,7 @@ internal fun MobilePlaylistScreen(
 
     when {
         isLoading -> {
-            LoadingScreen(modifier.fillMaxSize())
+            preview?.let { MelodiaCollectionLoading(it, onBack, modifier) } ?: LoadingScreen(modifier.fillMaxSize())
         }
 
         loadError != null || playlistData == null -> {
@@ -793,6 +796,7 @@ internal fun MobilePlaylistScreen(
                     playlist = playlist,
                     songs = displayedSongs,
                     artworkSongs = loadedSongs,
+                    previewThumbnail = preview?.thumbnail,
                     isFavorite = bookmark.isBookmarked,
                     onFavorite = bookmark.toggle,
                     onAddSong = if (canEdit) ({ withEditablePlaylist { showAddSong = true } }) else null,

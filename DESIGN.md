@@ -14,6 +14,9 @@ Referência: a app do Spotify no iPhone (disposição e gestos). Sem o logótipo
 - **Folhas (menus que sobem):** vidro, como no iPhone. Flutuam a 8 dp das margens, cantos de 36 dp, fundo desfocado (24 dp) e escurecido a 72 %, fio de luz na borda. Uma lista comprida puxada até cima enche o ecrã e fica opaca. O vidro é só para o que flutua por cima da app; barra, leitor pequeno e cartões ficam opacos.
 - **Cantos contínuos:** a partir de 6 dp usa `continuousCorners()` em vez de `RoundedCornerShape`: a curva entra aos poucos na reta, sem quina. Pílulas e capas de 4 dp ficam normais.
 - **Cartão da letra:** cor viva da capa (`lyricsTint`), o que já se cantou a branco e o que falta a preto.
+- **Armazenamento:** uma só barra dividida pelo que ocupa espaço (descarregadas a verde, cópias e imagens em cinzentos) e por baixo a legenda, que também serve para apagar (Miller: tudo num grupo).
+- **Sobre:** ícone, versão, três ligações e quem fez o Metrolist, em linhas lisas (Hick).
+- **Playlists próprias:** «Adicionar uma música» é a primeira linha da lista, do tamanho de uma música. Nada flutua por cima das músicas.
 - **Margens do ecrã:** a página que recebe `routePadding` tem de o consumir (`consumeWindowInsets`), senão a barra das horas conta duas vezes. O ecrã de teste do PC imita as margens do iPhone (59 e 34 dp).
 - **Palavras:** «playlist», «Ir para o artista», tratar por «tu».
 - **Barra de baixo:** Início, Pesquisar, Biblioteca, sempre visível.
@@ -25,6 +28,8 @@ Referência: a app do Spotify no iPhone (disposição e gestos). Sem o logótipo
 
 ## Movimento
 - **Ecrãs** (tempos medidos numa gravação do Spotify): abrir entra da direita em 340 ms e a página antiga recua um quarto; voltar sai pela direita em 290 ms. O cabeçalho viaja com a página. Entre separadores a antiga sai logo e a nova aparece em 240 ms.
+- **Voltar com o dedo:** arrastar da margem esquerda leva a página atual com o dedo e mostra por baixo a anterior, no sítio onde estava (orientar, interrompível). Larga-se depois de um terço do ecrã, ou com um gesto rápido; senão volta ao lugar.
+- **Abrir uma playlist ou um álbum:** a capa e o nome já se conhecem do sítio onde se tocou, por isso entram com a página (Doherty). As linhas por carregar só aparecem se a rede demorar mais de 200 ms.
 - **Menu lateral:** tocar na fotografia empurra a página para a direita (300 ms); arrastar ou tocar fora fecha.
 - **Criar:** a janela sobe da barra e o «+» roda até ser «×» (sai da origem).
 - **Leitor, ao descer:** a cor da capa enche a primeira página; por baixo há letra, perfil do artista e créditos. Quando os botões saem do ecrã, uma barra com título e pausa fica presa em cima (Fitts), em 160 ms. O tempo da direita é o que falta.

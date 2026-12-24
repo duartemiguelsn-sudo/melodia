@@ -50,6 +50,7 @@ import com.metrolist.shared.generated.resources.edit_playlist
 import com.metrolist.shared.model.PlaylistItem
 import com.metrolist.shared.ui.components.images.AsyncImage
 import com.metrolist.shared.ui.icons.MetrolistIcons
+import com.metrolist.shared.ui.navigation.LocalUseDesktopUi
 import com.metrolist.shared.ui.playback.retainPlaybackKeyFocus
 import com.metrolist.shared.utils.highResolutionArtworkUrl
 import org.jetbrains.compose.resources.DrawableResource
@@ -147,10 +148,12 @@ private fun PlaylistTitleAndDescription(
     onAuthorClick: ((String) -> Unit)?,
     titleModifier: Modifier = Modifier,
 ) {
-    val metadataVisible = remember(playlist?.id) { MutableTransitionState(false) }
+    // No telemóvel a página já nasce com o texto: crescer ao abrir empurrava os botões.
+    val phone = !LocalUseDesktopUi.current
+    val metadataVisible = remember(playlist?.id) { MutableTransitionState(phone && metadataLabel.isNotBlank()) }
     metadataVisible.targetState = metadataLabel.isNotBlank()
     val description = playlist?.description
-    val descriptionVisible = remember(playlist?.id) { MutableTransitionState(false) }
+    val descriptionVisible = remember(playlist?.id) { MutableTransitionState(phone && !description.isNullOrBlank()) }
     descriptionVisible.targetState = !description.isNullOrBlank()
     Column(
         modifier = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()),

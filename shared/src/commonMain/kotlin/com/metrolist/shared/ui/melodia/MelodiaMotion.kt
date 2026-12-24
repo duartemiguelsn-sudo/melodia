@@ -7,14 +7,9 @@ package com.metrolist.shared.ui.melodia
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -23,8 +18,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -77,42 +70,6 @@ import com.metrolist.shared.ui.playback.LocalPlaybackController
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
-
-/** Travagem suave, parecida com a dos ecrãs do iPhone: arranca depressa e pousa devagar. */
-private val PageEasing = CubicBezierEasing(0.22f, 0.8f, 0.24f, 1f)
-
-/**
- * Passagem entre ecrãs. Abrir entra da direita por cima; voltar faz o caminho contrário, mais depressa.
- * Entre separadores, a página antiga sai logo e a nova aparece num instante, porque se faz muitas vezes.
- */
-fun melodiaPageTransition(
-    fromDepth: Int,
-    toDepth: Int,
-    enabled: Boolean,
-): ContentTransform =
-    when {
-        !enabled -> {
-            EnterTransition.None togetherWith ExitTransition.None
-        }
-
-        toDepth > fromDepth -> {
-            slideInHorizontally(tween(340, easing = PageEasing)) { it } togetherWith
-                (slideOutHorizontally(tween(340, easing = PageEasing)) { -it / 4 } + fadeOut(tween(340), targetAlpha = 0.4f))
-        }
-
-        toDepth < fromDepth -> {
-            ContentTransform(
-                targetContentEnter =
-                    slideInHorizontally(tween(290, easing = PageEasing)) { -it / 4 } + fadeIn(tween(290), initialAlpha = 0.4f),
-                initialContentExit = slideOutHorizontally(tween(290, easing = PageEasing)) { it },
-                targetContentZIndex = -toDepth - 1f,
-            )
-        }
-
-        else -> {
-            fadeIn(tween(240)) togetherWith fadeOut(snap())
-        }
-    }
 
 /** Uma linha de lista escurece e encolhe um nada enquanto o dedo está em cima. */
 @Composable

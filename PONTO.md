@@ -4,7 +4,7 @@ App de música para iPhone, com uma disposição parecida à do Spotify, feita a
 
 ## Ver a app no PC
 - `bash scripts/melodia-telemovel.sh` abre uma janela do tamanho de um iPhone.
-- `bash scripts/melodia-telemovel.sh headless` corre sem janela e responde em `127.0.0.1:5199` (`/shot`, `/tap?x=&y=`, `/drag`, `/type?t=`, `/enter`, `/quit`; medidas em dp).
+- `bash scripts/melodia-telemovel.sh headless` corre sem janela e responde em `127.0.0.1:5199` (`/shot`, `/tap?x=&y=`, `/drag`, `/dragshot` (fotografa com o dedo ainda no ecrã), `/type?t=`, `/enter`, `/quit`; medidas em dp).
 - Precisa do Java 25.0.5.1 em `~/.jdks/jdk-25.0.5.1+2`. Os dados de teste ficam em `build/melodia-dados`.
 
 ## O nosso código
@@ -18,7 +18,9 @@ App de música para iPhone, com uma disposição parecida à do Spotify, feita a
 - As automações do Metrolist foram retiradas; só fica `melodia-iphone.yml` (separador Actions, «Run workflow»), que faz o `.ipa`.
 - O repositório é público: nada de dados pessoais, e os commits usam o email anónimo do GitHub.
 
-## Estado (23/12/2026)
+## Estado (24/12/2026)
+- **Sexta volta (vista no PC, por instalar):** capa e nome logo ao abrir playlists e álbuns; voltar com o dedo mostra a página anterior (`MelodiaPages.kt`, peça nossa: a da biblioteca prendia-se a meio do gesto); «Adicionar uma música» é uma linha da lista; páginas «Armazenamento» e «Sobre» novas.
+- **Corrigido:** na Melodia-4, as páginas compridas das definições não rolavam (a barra antiga guardava o arrastar para si). Ver `CollapsingTopAppBar.kt`.
 - Primeiro `.ipa` feito com sucesso (execução 51182657710, desenho antigo). A versão «completa» (todas as otimizações) coube no Mac do GitHub a 23/12, em 1h34, e passa a ser a normal; a «leve» fica de reserva.
 - A primeira versão está instalada no iPhone e **toca com dados móveis** (confirmado pelo Duarte a 23/12).
 - Quinta volta: menus em vidro, cantos contínuos, letra na cor viva da capa, espaço a mais no topo das páginas corrigido (o ecrã de teste do PC imita agora as margens do iPhone), «Importar do Spotify» no botão Criar.
@@ -33,5 +35,5 @@ App de música para iPhone, com uma disposição parecida à do Spotify, feita a
 ## Falta
 1. A Melodia-4 (commit 693b421, versão completa) está instalada no iPhone. A Apple obriga a renovar a cada 7 dias (AltStore, «Refresh All»).
 2. Testar no iPhone: descarregar playlist e ver o anel verde encher, ecrã bloqueado, transições, vibração, cor da capa até ao topo do ecrã.
-3. Desenho ainda do Metrolist: página «Sobre», ícone da app, retrospetiva e equalizador. A página «Armazenamento» só existe no iPhone: falta vê-la lá. Ao voltar com o dedo, por baixo vê-se um fundo liso e não a página anterior.
+3. Desenho ainda do Metrolist: retrospetiva e equalizador. Ícone da app: três opções mostradas ao Duarte a 24/12, por escolher. A página «Armazenamento» verdadeira só existe no iPhone (no PC vê-se com números inventados).
 4. As páginas à parte (letras, canais) não foram todas vistas com o desenho novo.

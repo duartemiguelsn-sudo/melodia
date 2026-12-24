@@ -24,6 +24,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -51,6 +52,8 @@ fun CollapsingTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior?,
 ) {
     if (!LocalUseDesktopUi.current) {
+        // Esta barra não encolhe. Sem o limite a zero, o Material guardava para ela todo o arrastar e a página não rolava.
+        SideEffect { scrollBehavior?.state?.heightOffsetLimit = 0f }
         MelodiaTopBar(title, modifier, navigationIcon, actions)
         return
     }

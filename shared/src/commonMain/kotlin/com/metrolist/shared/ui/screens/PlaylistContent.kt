@@ -86,6 +86,7 @@ import com.metrolist.shared.ui.haptics.rememberMetrolistHaptics
 import com.metrolist.shared.ui.icons.MetrolistIcons
 import com.metrolist.shared.ui.melodia.LocalMelodiaHeaderScroll
 import com.metrolist.shared.ui.melodia.LocalMelodiaPlayDocked
+import com.metrolist.shared.ui.melodia.MelodiaAddSongRow
 import com.metrolist.shared.ui.melodia.MelodiaDockedPlay
 import com.metrolist.shared.ui.melodia.melodiaHeaderScroll
 import com.metrolist.shared.ui.menu.artworkMenuActions
@@ -714,6 +715,10 @@ fun PlaylistContent(
                                     }
                                 }
 
+                                if (onAddSong != null && docksPlay && !isSearchOpen && !selectionActive && loadingHeader == null) {
+                                    item(key = "add_song") { MelodiaAddSongRow(onAddSong) }
+                                }
+
                                 if (displayedSongs.isEmpty() && effectiveQuery.isNotBlank() && paginationContent == null) {
                                     item(key = "search_no_results") {
                                         Box(itemModifier.padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
@@ -834,7 +839,7 @@ fun PlaylistContent(
                 }
             }
         }
-        if (onAddSong != null) {
+        if (onAddSong != null && LocalUseDesktopUi.current) {
             ScrollingAddButton(
                 label = stringResource(Res.string.add_a_song),
                 onClick = onAddSong,
